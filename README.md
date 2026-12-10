@@ -78,3 +78,7 @@ Successive design iterations evaluate:
 This is an active experimental project. Designs are provided as 3MF files and are subject to revision based on physical printing and optical testing.
 
 The goal is to achieve commercial-quality shine-through illumination using consumer multi-material FDM 3D printers.
+
+## License
+
+Original 3D models, design files, scripts, and documentation are released under the MIT License. See [LICENSE](LICENSE) for details.
