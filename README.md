@@ -111,6 +111,17 @@ Use compatible filament materials for all colors. Transparent PETG and compatibl
 
 ## Experimental Testing
 
+### Reference Test Keyboards
+
+Physical keycap testing for this project has been performed using the following keyboard platforms:
+
+| Keycap family | Reference keyboard | Repository files |
+|---|---|---|
+| ErgoDox | [ErgoDox EZ](https://ergodox-ez.com/) | [keyboard/ergodox](keyboard/ergodox/) |
+| Moonlander | [ZSA Moonlander](https://www.zsa.io/moonlander) | [keyboard/moonlander](keyboard/moonlander/) |
+
+These keyboards are the reference platforms for evaluating stem fit and legend illumination. Individual model revisions remain subject to physical print and fit testing.
+
 Design iterations evaluate:
 
 - Legend brightness and uniformity.
