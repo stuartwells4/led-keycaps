@@ -15,9 +15,9 @@ The following keyboards are the reference platforms for development and testing:
 
 Both of my keyboards use north-facing LEDs and standard Cherry MX-style switch stems. These characteristics inform the stem geometry, LED collector placement, and internal optical design.
 
-![ErgoDox EZ keyboard with illuminated custom shine-through keycaps](docs/images/ergodox-ez.jpeg)
+![ErgoDox EZ keyboard with animated RGB illumination showing the custom shine-through legends](docs/images/ergodox-ez.gif)
 
-*My ErgoDox EZ with illuminated legends during keycap testing.*
+*My ErgoDox EZ with cycling RGB illumination, demonstrating the shine-through legends.*
 
 ## Project Objectives
 
