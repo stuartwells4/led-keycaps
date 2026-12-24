@@ -1,0 +1,596 @@
+#!/usr/bin/env python3
+"""Generate face-down, flush two-material keycaps from STL or LED 3MF blanks."""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+import sys
+import tempfile
+import uuid
+import zipfile
+
+import manifold3d as mf
+import numpy as np
+import trimesh
+from fontTools.pens.basePen import BasePen
+from fontTools.ttLib import TTFont
+from lxml import etree as ET
+from shapely import affinity
+from shapely.geometry import LineString, Polygon, MultiPolygon, box
+from shapely.ops import polygonize, unary_union
+from shapely import make_valid
+
+HOME = Path(__file__).resolve().parent
+SIZES = ("1U", "1.5U", "1.5U-wide", "2U", "2U-wide")
+CORE = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
+PROD = "http://schemas.microsoft.com/3dmanufacturing/production/2015/06"
+ROOT = "3D/3dmodel.model"
+CFG = "Metadata/model_settings.config"
+SETTINGS = "Metadata/project_settings.config"
+IDENTITY = "1 0 0 0 1 0 0 0 1 0 0 0"
+MAT4 = "1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"
+MARGIN = 0.10
+NS = {"m": CORE}
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def q(name):
+    return f"{{{CORE}}}{name}"
+
+
+def p(name):
+    return f"{{{PROD}}}{name}"
+
+
+def uid():
+    return str(uuid.uuid4())
+
+
+def fmt(value):
+    return f"{float(value):.12f}".rstrip("0").rstrip(".") or "0"
+
+
+def meta(node, key, value):
+    elem = node.find(f"metadata[@key='{key}']")
+    if elem is None:
+        elem = ET.SubElement(node, "metadata", key=key)
+    elem.set("value", str(value))
+
+
+def getmeta(node, key, default=None):
+    elem = node.find(f"metadata[@key='{key}']")
+    return elem.get("value") if elem is not None else default
+
+
+def valid_poly(geom):
+    geom = make_valid(geom)
+    polys = []
+    def collect(g):
+        if g.geom_type == "Polygon":
+            if g.area > 1e-10:
+                polys.append(g)
+        elif hasattr(g, "geoms"):
+            for item in g.geoms:
+                collect(item)
+    collect(geom)
+    require(bool(polys), "Legend has no filled geometry.")
+    return unary_union(polys)
+
+
+def winding(point, ring):
+    x, y = point
+    result = 0
+    for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
+        cross = (x1 - x0) * (y - y0) - (x - x0) * (y1 - y0)
+        if y0 <= y < y1 and cross > 0:
+            result += 1
+        elif y1 <= y < y0 and cross < 0:
+            result -= 1
+    return result
+
+
+def filled_contours(rings, evenodd=False):
+    rings = [list(r) for r in rings if len(r) >= 3]
+    require(bool(rings), "No closed outlines found.")
+    lines = [LineString(r + [r[0]]) for r in rings]
+    faces = list(polygonize(unary_union(lines)))
+    filled = []
+    for face in faces:
+        pt = face.representative_point()
+        w = sum(winding((pt.x, pt.y), r) for r in rings)
+        if (w % 2 != 0 if evenodd else w != 0):
+            filled.append(face)
+    return valid_poly(unary_union(filled))
+
+
+class OutlinePen(BasePen):
+    """Flatten font curves using adaptive subdivision in font units."""
+    def __init__(self, glyphset, tolerance):
+        super().__init__(glyphset)
+        self.tol = tolerance
+        self.rings = []
+        self.current = []
+
+    def _moveTo(self, pt):
+        self.current = [tuple(pt)]
+
+    def _lineTo(self, pt):
+        self.current.append(tuple(pt))
+
+    def _curveToOne(self, p1, p2, p3):
+        points = [np.asarray(t, dtype=float) for t in (self.current[-1], p1, p2, p3)]
+        self._flatten(points)
+
+    def _qCurveToOne(self, p1, p2):
+        points = [np.asarray(t, dtype=float) for t in (self.current[-1], p1, p2)]
+        self._flatten(points)
+
+    def _flatten(self, points, depth=0):
+        chord = points[-1] - points[0]
+        denom = np.linalg.norm(chord)
+        error = max((abs(chord[0] * (a[1] - points[0][1]) -
+                         chord[1] * (a[0] - points[0][0])) / denom
+                     if denom > 1e-12 else np.linalg.norm(a - points[0])
+                     for a in points[1:-1]), default=0)
+        if error <= self.tol or depth >= 14:
+            self.current.append(tuple(points[-1]))
+            return
+        levels = [points]
+        while len(levels[-1]) > 1:
+            row = levels[-1]
+            levels.append([(a + b) * 0.5 for a, b in zip(row, row[1:])])
+        self._flatten([row[0] for row in levels], depth + 1)
+        self._flatten([row[-1] for row in reversed(levels)], depth + 1)
+
+    def _closePath(self):
+        if len(self.current) > 1 and self.current[0] == self.current[-1]:
+            self.current.pop()
+        if len(self.current) >= 3:
+            self.rings.append(self.current)
+        self.current = []
+
+    def _endPath(self):
+        self._closePath()
+
+
+def text_shape(text, font_path):
+    require(bool(text.strip()), "Legend text is empty.")
+    with TTFont(font_path) as font:
+        glyphs = font.getGlyphSet()
+        cmap = font.getBestCmap()
+        units = font["head"].unitsPerEm
+        pieces, cursor = [], 0.0
+        for char in text:
+            name = cmap.get(ord(char))
+            require(name is not None, f"Font has no glyph for {char!r} (U+{ord(char):04X}).")
+            glyph = glyphs[name]
+            pen = OutlinePen(glyphs, units / 900)
+            glyph.draw(pen)
+            if pen.rings:
+                pieces.append(affinity.translate(filled_contours(pen.rings), xoff=cursor))
+            cursor += glyph.width
+    return valid_poly(unary_union(pieces))
+
+
+def svg_shape(path):
+    """Accept filled, untransformed SVG paths (export outlined shapes first)."""
+    from svgpathtools import parse_path
+    root = ET.parse(str(path), ET.XMLParser(resolve_entities=False, no_network=True)).getroot()
+    require(ET.QName(root).localname == "svg", "Expected an SVG file.")
+    pieces = []
+    for e in root.iter():
+        if not isinstance(e.tag, str):
+            continue
+        kind = ET.QName(e).localname
+        if kind in ("title", "desc", "metadata"):
+            continue
+        require(kind in ("svg", "g", "path"), f"Unsupported SVG element {kind!r}; convert it to a filled path.")
+        require(not e.get("transform") and not e.get("style") and not e.get("class"),
+                "Flatten SVG transforms and CSS styles before export.")
+        require(e.get("stroke", "none") == "none", "Convert SVG strokes to filled paths.")
+        require(e.get("fill", "black") != "none", "SVG must use filled paths.")
+        require(not e.get("clip-path") and not e.get("mask"), "Flatten SVG clips/masks.")
+        if kind != "path":
+            require(e.get("fill-rule") is None, "Set SVG fill-rule directly on each path.")
+            continue
+        parsed = parse_path(e.get("d", ""))
+        rings = []
+        for sub in parsed.continuous_subpaths():
+            require(sub.isclosed(), "SVG paths must be closed.")
+            ring = []
+            for seg in sub:
+                n = 1 if type(seg).__name__ == "Line" else 32
+                ring.extend((seg.point(k/n).real, -seg.point(k/n).imag) for k in range(n))
+            rings.append(ring)
+        pieces.append(filled_contours(rings, e.get("fill-rule") == "evenodd"))
+    return valid_poly(unary_union(pieces))
+
+
+def size_shape(geom, height):
+    x0, y0, x1, y1 = geom.bounds
+    require(y1 > y0 and height > 0, "Legend height must be positive.")
+    scale = height / (y1 - y0)
+    return affinity.scale(affinity.translate(geom, -(x0+x1)/2, -(y0+y1)/2),
+                          xfact=scale, yfact=scale, origin=(0, 0))
+
+
+def make_legend(args):
+    geom = svg_shape(args.svg) if args.svg else text_shape(args.legend, args.font)
+    geom = size_shape(geom, args.height)
+    if args.shift_legend:
+        shift = size_shape(text_shape(args.shift_legend, args.font), args.height)
+        shift = affinity.translate(shift, xoff=-shift.bounds[2] - args.gap/2)
+        geom = affinity.translate(geom, xoff=-geom.bounds[0] + args.gap/2)
+        geom = unary_union([shift, geom])
+    x0, y0, x1, y1 = geom.bounds
+    geom = affinity.translate(geom, -(x0+x1)/2, -(y0+y1)/2)
+    if args.max_width and (geom.bounds[2] - geom.bounds[0]) > args.max_width:
+        k = args.max_width / (geom.bounds[2] - geom.bounds[0])
+        geom = affinity.scale(geom, k, k, origin=(0, 0))
+    geom = affinity.rotate(geom, args.rotate, origin=(0, 0))
+    # User-facing coordinates are installed orientation. Face-down mesh keeps
+    # north +Y; viewing the cap after turning about Y reverses X.
+    geom = affinity.translate(geom, args.x, args.y)
+    geom = affinity.scale(geom, -1, 1, origin=(0, 0))
+    return valid_poly(geom)
+
+
+def mesh_check(mesh, name):
+    require(len(mesh.faces) > 0 and np.isfinite(mesh.vertices).all(), f"{name}: empty/invalid mesh.")
+    require(mesh.is_watertight and mesh.is_winding_consistent and mesh.volume > 0,
+            f"{name}: mesh must be closed, consistently oriented and positive-volume.")
+
+
+def to_manifold(mesh, name):
+    mesh_check(mesh, name)
+    solid = mf.Manifold(mf.Mesh64(np.asarray(mesh.vertices, dtype=np.float64),
+                                  np.asarray(mesh.faces, dtype=np.uint64)))
+    require(solid.status() == mf.Error.NoError, f"{name}: {solid.status()}")
+    return solid
+
+
+def from_manifold(solid, name):
+    require(solid.status() == mf.Error.NoError and not solid.is_empty(),
+            f"{name}: Boolean failed ({solid.status()}) or produced no material.")
+    out = solid.to_mesh64()
+    mesh = trimesh.Trimesh(np.asarray(out.vert_properties)[:, :3],
+                           np.asarray(out.tri_verts), process=False)
+    mesh_check(mesh, name)
+    return mesh
+
+
+def prism(geom, z0, z1):
+    require(z1 > z0, "Invalid extrusion depth.")
+    polys = list(geom.geoms) if isinstance(geom, MultiPolygon) else [geom]
+    parts = []
+    for poly in polys:
+        mesh = trimesh.creation.extrude_polygon(poly, z1-z0, engine="earcut")
+        mesh.apply_translation([0, 0, z0])
+        parts.append(mesh)
+    result = trimesh.util.concatenate(parts)
+    mesh_check(result, "Extruded polygon")
+    return result
+
+
+def projection(mesh):
+    triangles = mesh.vertices[mesh.faces, :2]
+    cross = ((triangles[:, 1, 0] - triangles[:, 0, 0]) *
+             (triangles[:, 2, 1] - triangles[:, 0, 1]) -
+             (triangles[:, 1, 1] - triangles[:, 0, 1]) *
+             (triangles[:, 2, 0] - triangles[:, 0, 0]))
+    return valid_poly(unary_union([Polygon(a) for a in triangles[abs(cross) > 1e-11]]))
+
+
+def read_mesh(node, transform=IDENTITY):
+    v = np.array([[float(a.get(k)) for k in "xyz"]
+                  for a in node.findall("m:mesh/m:vertices/m:vertex", NS)])
+    f = np.array([[int(a.get(k)) for k in ("v1", "v2", "v3")]
+                  for a in node.findall("m:mesh/m:triangles/m:triangle", NS)])
+    t = np.array([float(i) for i in transform.split()])
+    require(len(t) == 12, "Invalid 3MF component transform.")
+    v = v @ t[:9].reshape(3, 3) + t[9:]
+    return trimesh.Trimesh(v, f, process=False)
+
+
+def write_mesh(node, mesh):
+    existing = node.find(q("mesh"))
+    if existing is not None:
+        node.remove(existing)
+    m = ET.SubElement(node, q("mesh"))
+    verts, tris = ET.SubElement(m, q("vertices")), ET.SubElement(m, q("triangles"))
+    for a in mesh.vertices:
+        ET.SubElement(verts, q("vertex"), dict(zip("xyz", map(fmt, a))))
+    for a in mesh.faces:
+        ET.SubElement(tris, q("triangle"), dict(zip(("v1", "v2", "v3"), map(str, a))))
+
+
+def update_stats(part, mesh):
+    s = part.find("mesh_stat")
+    if s is None:
+        s = ET.SubElement(part, "mesh_stat")
+    s.attrib.update(dict(face_count=str(len(mesh.faces)), edges_fixed="0",
+                    degenerate_facets="0", facets_removed="0",
+                    facets_reversed="0", backwards_edges="0"))
+
+
+class Project:
+    """Edit the known single-key Bambu projects without recreating printer settings."""
+    def __init__(self, path):
+        with zipfile.ZipFile(path) as z:
+            self.entries = {n: z.read(n) for n in z.namelist()}
+        parser = ET.XMLParser(resolve_entities=False, no_network=True)
+        self.root = ET.fromstring(self.entries[ROOT], parser)
+        self.cfg = ET.fromstring(self.entries[CFG], parser)
+        require(self.root.get("unit") == "millimeter", "3MF must use millimeters.")
+        objects = self.root.findall("m:resources/m:object", NS)
+        require(len(objects) == 1, "Template must be a single-key Bambu project.")
+        self.obj = objects[0]
+        self.components = self.obj.find(q("components"))
+        require(self.components is not None and len(self.components) >= 1, "Template is not a multi-part project.")
+        self.ocfg = self.cfg.find(f"object[@id='{self.obj.get('id')}']")
+        require(self.ocfg is not None, "Missing Bambu object settings.")
+        self.parts = self.ocfg.findall("part")
+        require(len(self.parts) == len(self.components), "Template part/component count mismatch.")
+        require([c.get("objectid") for c in self.components] == [a.get("id") for a in self.parts],
+                "Template part/component IDs differ.")
+        self.path = self.components[0].get(p("path"), "").lstrip("/")
+        require(self.path and all(c.get(p("path"), "").lstrip("/") == self.path
+                                  for c in self.components), "Expected one external mesh model.")
+        self.model = ET.fromstring(self.entries[self.path], parser)
+        self.resources = self.model.find(q("resources"))
+        self.settings = json.loads(self.entries[SETTINGS])
+        require(len(self.settings.get("filament_type", [])) >= 2, "Template needs at least two filaments.")
+        self.names = [getmeta(a, "name", "") for a in self.parts]
+        require(self.names[0].lower().startswith("body"), "First template part must be the blank body.")
+        require(not any(n.lower().startswith("legend") for n in self.names[1:]),
+                "Use a blank template, not a key with an existing legend.")
+        self.body = self.read(0)
+
+    def node(self, component):
+        return self.resources.find(f"m:object[@id='{component.get('objectid')}']", NS)
+
+    def read(self, index):
+        c = self.components[index]
+        return read_mesh(self.node(c), c.get("transform", IDENTITY))
+
+    def replace(self, component, part, mesh):
+        write_mesh(self.node(component), mesh)
+        component.set("transform", IDENTITY)
+        meta(part, "matrix", MAT4)
+        update_stats(part, mesh)
+
+    def remove(self, index):
+        c, part = self.components[index], self.parts[index]
+        self.resources.remove(self.node(c))
+        self.components.remove(c)
+        self.ocfg.remove(part)
+
+    def add_legend(self, mesh):
+        pid = str(max(int(o.get("id")) for o in self.resources.findall(q("object"))) + 1)
+        node = ET.SubElement(self.resources, q("object"), {"id": pid, "type": "model", p("UUID"): uid()})
+        write_mesh(node, mesh)
+        c = ET.Element(q("component"), {p("path"): "/" + self.path, "objectid": pid,
+                                      "transform": IDENTITY, p("UUID"): uid()})
+        self.components.insert(1, c)
+        part = ET.Element("part", id=pid, subtype="normal_part", uuid=uid())
+        meta(part, "name", "Legend - flush inlay")
+        meta(part, "matrix", MAT4)
+        meta(part, "extruder", 2)
+        meta(part, "sparse_infill_density", "100%")
+        update_stats(part, mesh)
+        self.ocfg.insert(self.ocfg.index(self.ocfg.findall("part")[0]) + 1, part)
+
+    def finish(self, name, output):
+        # Rebuild the volume-index entries after inserting/removing parts.
+        ass = self.cfg.find("assemble")
+        require(ass is not None, "Template has no assembly metadata.")
+        for a in list(ass):
+            if a.get("volume_id") is not None:
+                ass.remove(a)
+        for i, c in enumerate(self.components):
+            if i > 0:
+                ET.SubElement(ass, "assemble_item", object_id=self.obj.get("id"),
+                              volume_id=str(i), transform=c.get("transform", IDENTITY))
+        parts = self.ocfg.findall("part")
+        require([c.get("objectid") for c in self.components] == [a.get("id") for a in parts],
+                "Output part/component IDs differ.")
+        total = sum(int(a.find("mesh_stat").get("face_count")) for a in parts)
+        for a in self.ocfg.findall("metadata"):
+            if a.get("face_count") is not None:
+                a.set("face_count", str(total))
+        meta(self.ocfg, "name", name)
+        for a in self.root.findall(q("metadata")):
+            if a.get("name") == "Title":
+                a.text = name
+            elif a.get("name") == "Description":
+                a.text = "Generated flush, dual-material keycap. Inspect Bambu Studio slice before printing."
+        def xml(node):
+            return ET.tostring(node, encoding="UTF-8", xml_declaration=True)
+        self.entries.update({ROOT: xml(self.root), CFG: xml(self.cfg), self.path: xml(self.model)})
+        output = Path(output)
+        require(output.suffix.lower() == ".3mf", "Output must use the .3mf extension.")
+        require(output.parent.is_dir(), "Output directory does not exist.")
+        with tempfile.NamedTemporaryFile(dir=output.parent, suffix=".3mf", delete=False) as temp:
+            tmp = Path(temp.name)
+        try:
+            with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+                for n, data in self.entries.items():
+                    z.writestr(n, data)
+            with zipfile.ZipFile(tmp) as z:
+                require(z.testzip() is None, "Generated 3MF failed archive integrity check.")
+            os.replace(tmp, output)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+def load_stl(path, flip=False):
+    mesh = trimesh.load_mesh(path, process=True)
+    require(isinstance(mesh, trimesh.Trimesh), "STL must contain one mesh.")
+    require(Path(path).suffix.lower() == ".stl", "Standard input must be an STL file.")
+    if flip:
+        mesh.apply_transform(trimesh.transformations.rotation_matrix(math.pi, [0, 1, 0]))
+    bounds = mesh.bounds
+    mesh.apply_translation([-(bounds[0, 0] + bounds[1, 0])/2,
+                            -(bounds[0, 1] + bounds[1, 1])/2,
+                            -bounds[0, 2]])
+    mesh_check(mesh, "STL")
+    return mesh
+
+
+def check_face_down(body):
+    """Reject upright/sideways reference-style caps; do not guess orientation."""
+    x0, y0, _ = body.bounds[0]
+    x1, y1, _ = body.bounds[1]
+    floor = prism(box(x0-1, y0-1, x1+1, y1+1), -0.05, 0.5)
+    solid = to_manifold(body, "STL body") ^ to_manifold(floor, "Face check")
+    surface = projection(from_manifold(solid, "Face check"))
+    fraction = surface.area / ((x1-x0)*(y1-y0))
+    require(fraction > 0.40,
+            "STL does not appear face-down (no broad roof near Z=0). "
+            "Use --flip-stl if the face is at the top, or reorient it first.")
+
+
+def partition(body, geom, depth):
+    """True body/legend partition: legend follows the original curved outer surface."""
+    require(depth > 0 and depth <= 1.5, "Legend depth must be > 0 and <= 1.5 mm.")
+    body_solid = to_manifold(body, "Body")
+    cutter_mesh = prism(geom, -0.05, depth)
+    cutter = to_manifold(cutter_mesh, "Legend cutter")
+    legend_solid = body_solid ^ cutter
+    cut_solid = body_solid - cutter
+    legend = from_manifold(legend_solid, "Legend")
+    remainder = from_manifold(cut_solid, "Body with legend pocket")
+    require(abs(legend.volume + remainder.volume - body.volume) < max(0.002, body.volume * 2e-6),
+            "Boolean pieces do not reconstruct original body volume.")
+    # An inlay may not be clipped by the outer rim or by a cavity.
+    outline = projection(legend)
+    require(geom.difference(outline.buffer(0.0001)).area < max(0.0001, geom.area*0.0002),
+            "Legend is clipped by the keycap surface. Move it inward or increase depth.")
+    return remainder, legend
+
+
+def generate(args):
+    template = (args.template or HOME / "templates" / "led" / (args.size + ".3mf")).resolve()
+    output = Path(args.output).resolve()
+    require(output != template, "Do not overwrite the source template.")
+    require(output.suffix.lower() == ".3mf", "Output must end in .3mf.")
+    require(not output.exists() or args.force, "Output exists; use --force to replace it.")
+    require(not args.svg or not args.shift_legend, "Use either SVG or text pair, not both.")
+    require(args.gap >= 0 and args.height > 0 and (args.max_width is None or args.max_width > 0),
+            "Height/max-width must be positive and gap nonnegative.")
+    require(all(math.isfinite(a) for a in (args.height, args.x, args.y, args.rotate, args.gap,
+                                          args.mask_margin, args.depth if args.depth is not None else 1)),
+            "Numeric arguments must be finite.")
+    require(args.mask_margin >= 0, "Mask margin must be nonnegative.")
+    project = Project(template)
+    geom = make_legend(args)
+    if args.mode == "standard":
+        require(not args.no_mask, "--no-mask applies only to LED mode.")
+        stl = args.stl or HOME / "templates" / "standard" / (args.size + ".stl")
+        body = load_stl(stl, args.flip_stl)
+        check_face_down(body)
+        # Standard output retains only the opaque body and opaque inlaid legend.
+        for i in range(len(project.parts)-1, 0, -1):
+            project.remove(i)
+        depth = args.depth if args.depth is not None else 0.5
+    else:
+        require(args.stl is None and not args.flip_stl, "LED mode requires a blank optical 3MF; STL is standard-only.")
+        require(project.settings.get("filament_type") == ["PETG"] * 3 and
+                float(project.settings["layer_height"]) == 0.1 and
+                float(project.settings["initial_layer_print_height"]) == 0.1,
+                "LED mode expects the reference 3-slot PETG profile and 0.1 mm layers.")
+        body = project.body
+        allowed = ("North LED", "Clear roof extension", "Clear Y", "Clear stem",
+                   "Clear south", "Clear north", "Clear west", "Clear east", "Clear light-spreading", "Black optical mask")
+        require(all(n.startswith(allowed) for n in project.names[1:]),
+                "LED input must be a blank optical template without a previous legend.")
+        require(abs(body.bounds[0, 2]) < 0.002, "LED blank must be face-down at Z=0.")
+        matches = [i for i,n in enumerate(project.names) if n.startswith("Clear light-spreading")]
+        masks = [i for i,n in enumerate(project.names) if n.startswith("Black optical mask")]
+        require(len(matches) == 1 and len(masks) == 1 and
+                any(n.startswith("Clear Y") for n in project.names) and
+                any(n.startswith("Clear stem") for n in project.names),
+                "LED blank must contain the spreading layer, Y guide, stem modifier and blank mask.")
+        spread = project.read(matches[0])
+        mask_i = masks[0]
+        mask = project.read(mask_i)
+        require(np.allclose(spread.bounds[:, 2], [0.6, 1.8], atol=1e-5) and
+                np.allclose(mask.bounds[:, 2], [0.4, 0.6], atol=1e-5),
+                "LED template must use the revised 0.4-0.6 mm mask and 0.6-1.8 mm spreading layer.")
+        require(projection(spread).covers(geom.buffer(args.mask_margin)),
+                "Legend plus mask clearance exceeds the clear spreading region. Reduce height/width or move it inward.")
+        depth = args.depth if args.depth is not None else 0.8
+        require(depth >= 0.65, "LED legend depth must reach beyond the 0.6 mm spreading-layer start.")
+        if args.no_mask:
+            project.remove(mask_i)
+        else:
+            # Subtract the exact projected legend with clearance from the original mask.
+            opening = geom.buffer(args.mask_margin, quad_segs=4)
+            mask_area = projection(mask).difference(opening)
+            require(mask_area.area > 0 and mask_area.intersection(geom).area < 1e-8,
+                    "Optical mask opening failed.")
+            new_mask = prism(valid_poly(mask_area), *mask.bounds[:, 2])
+            project.replace(project.components[mask_i], project.parts[mask_i], new_mask)
+            meta(project.parts[mask_i], "name", "Black optical mask - 0.2 mm (layers 5-6) - legend openings")
+    cut, legend = partition(body, geom, depth)
+    if args.mode == "led":
+        # Ensure a continuous legend path into the spreading layer.
+        require(legend.bounds[1, 2] >= 0.65, "Legend did not reach light-spreading layer.")
+        connection = to_manifold(legend, "Legend") ^ to_manifold(spread, "Spreading layer")
+        connected = projection(from_manifold(connection, "Optical connection"))
+        require(geom.difference(connected.buffer(0.0001)).area < max(0.0001, geom.area*0.0002),
+                "Part of the legend does not connect to the clear spreading layer.")
+    project.replace(project.components[0], project.parts[0], cut)
+    meta(project.parts[0], "name", "Body - legend pocket")
+    meta(project.parts[0], "extruder", 1)
+    project.add_legend(legend)
+    project.finish(f"{args.mode.upper()} {args.size} - {args.legend or Path(args.svg).stem}", output)
+    print(f"Saved {output}: body={cut.volume:.3f} mm³, legend={legend.volume:.3f} mm³; "
+          f"{len(project.components)} parts, installed-facing text mirrored for face-down printing.")
+    return output
+
+
+def parser():
+    p0 = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    p0.add_argument("--mode", choices=["standard", "led"], default="standard")
+    p0.add_argument("--size", choices=SIZES, default="1U")
+    p0.add_argument("--stl", type=Path, help="Standard blank STL (mm); defaults to bundled size.")
+    p0.add_argument("--template", type=Path, help="Single-key Bambu 3MF template; also supplies printer settings.")
+    p0.add_argument("--flip-stl", action="store_true", help="Rotate an upside-up standard STL 180 degrees about Y first.")
+    legend = p0.add_mutually_exclusive_group(required=True)
+    legend.add_argument("--legend", help="Text/Unicode legend in installed viewing orientation.")
+    legend.add_argument("--svg", type=Path, help="Filled, untransformed SVG paths.")
+    p0.add_argument("--shift-legend", help="Secondary text placed to the left of the primary legend.")
+    p0.add_argument("--font", type=Path, default=HOME / "fonts" / "DejaVuSans-Bold.ttf")
+    p0.add_argument("--height", type=float, default=3.5, help="Visible legend height (mm).")
+    p0.add_argument("--max-width", type=float, help="Uniformly shrink group if wider than this many mm.")
+    p0.add_argument("--gap", type=float, default=0.8, help="Horizontal gap for paired legends (mm).")
+    p0.add_argument("--x", type=float, default=0.0, help="Installed-face horizontal offset (mm).")
+    p0.add_argument("--y", type=float, default=3.0, help="North (+Y) offset (mm).")
+    p0.add_argument("--rotate", type=float, default=0.0, help="Installed-face CCW rotation (degrees).")
+    p0.add_argument("--depth", type=float, help="Inlay depth (mm); default 0.5 standard / 0.8 LED.")
+    p0.add_argument("--no-mask", action="store_true", help="LED only: omit black mask, retain other optics.")
+    p0.add_argument("--mask-margin", type=float, default=MARGIN, help="Clearance around legend in optical mask (mm).")
+    p0.add_argument("--output", "-o", type=Path, required=True)
+    p0.add_argument("--force", action="store_true", help="Replace an existing output.")
+    return p0
+
+
+def main(argv=None):
+    try:
+        generate(parser().parse_args(argv))
+        return 0
+    except (ValueError, OSError, KeyError, RuntimeError, zipfile.BadZipFile, ET.XMLSyntaxError) as exc:
+        print(f"keycap: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
