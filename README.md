@@ -1,5 +1,15 @@
 # LED Keycaps
 
+## Custom Keycap Generator
+
+Generate custom 3D-printable keycaps with text, symbols, 
+and SVG legends using the Python-based generator.
+
+The generator supports both standard multicolor keycaps 
+and LED shine-through keycaps with optimized optical architecture.
+
+**[Get Started with the Keycap Generator](generator/README.md)**
+
 I own two mechanical keyboards and have never been fully satisfied with the replacement keycaps available for them. I started this project to create consistent, custom keycap sets with well-illuminated legends and matching filament colors across each keyboard.
 
 The project focuses on experimental 3D-printed shine-through keycaps designed to improve legend illumination, light distribution, and printing efficiency on multi-material FDM printers. It uses transparent internal optical structures and an optional opaque mask to direct light from the keyboard LEDs toward the legends while reducing unwanted glow through the keycap body.
