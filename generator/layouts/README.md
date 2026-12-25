@@ -1,0 +1,187 @@
+# JSON keyboard layouts
+
+The layout interface generates an entire keyboard, a selected section, or a few
+test keys using the existing `keycap.py` geometry engine. It does not duplicate
+or change the optical architecture. A layout describes physical keycap positions
+and their printed legends, not a firmware keymap.
+
+## Quick start
+
+Use the existing Python 3.12 virtual environment and installed requirements.
+From the repository's `generator/` directory:
+
+```bash
+# Preview all 76 keys and check paths, defaults, and selected template files.
+python generate_layout.py layouts/ergodox-ez-qwerty.json --dry-run
+
+# Generate the complete sample layout.
+python generate_layout.py layouts/ergodox-ez-qwerty.json \
+  --output-dir generated/ergodox \
+  --manifest generated/ergodox/manifest.json
+```
+
+The example is a **76-position ErgoDox EZ QWERTY layout**:
+32 main keys and six thumb keys on each half. It contains 48 LED and 28 standard
+keycaps. It is a customizable example, not a claim to reproduce an exact
+factory layout or any particular firmware configuration. The bundled 1U,
+1.5U and 2U templates include the established Moonlander stem and support
+variants; confirm physical fit and LED orientation on your own ErgoDox
+switches, particularly the wide, vertical, and 2U thumb keys.
+
+The generator writes individual, complete 3MF projects, **one per physical key
+ID**, not one large combined print plate. This lets you inspect each print
+project and arrange keys on a plate in Bambu Studio as appropriate.
+
+## Generate a small sample
+
+```bash
+# !/1, &/7, and a standard 1.5U-wide key.
+python generate_layout.py layouts/ergodox-ez-qwerty.json \
+  --only L-r1-c2 R-r1-c3 R-r3-c7 \
+  --output-dir generated/test
+
+# A single section; all LED keys have their original optics but no mask.
+python generate_layout.py layouts/ergodox-ez-qwerty.json \
+  --section left-main --no-mask --output-dir generated/left-no-mask
+```
+
+You can override the mode of every selected key without modifying the JSON:
+
+```bash
+python generate_layout.py layouts/ergodox-ez-qwerty.json \
+  --mode standard --output-dir generated/standard
+
+python generate_layout.py layouts/ergodox-ez-qwerty.json \
+  --mode led --no-mask --output-dir generated/led-no-mask
+```
+
+A mode override does not magically convert a custom STL into optical geometry.
+A key with an explicit STL must use standard mode; LED mode uses a compatible
+blank optical 3MF template. The LED mask override retains all other optical
+components.
+
+## Layout format
+
+Copy `ergodox-ez-qwerty.json` to your own layout and edit its legends as needed.
+Use a distinct `name`. The accompanying `layout.schema.json` provides editor
+validation and completion in compatible JSON editors.
+
+A minimal layout with a global default and three per-key overrides:
+
+```json
+{
+  "$schema": "layout.schema.json",
+  "schema_version": 1,
+  "name": "my-keyboard",
+  "expected_keys": 3,
+  "defaults": {
+    "mode": "led",
+    "size": "1U",
+    "optical_mask": true,
+    "height": 3.5,
+    "max_width": 10.5,
+    "y": 3.0
+  },
+  "sections": [
+    {
+      "id": "sample",
+      "rows": [
+        [
+          {"id": "key-01", "legend": "A"},
+          {"id": "key-02", "legend": "7", "shift_legend": "&", "optical_mask": false},
+          {"id": "key-03", "legend": "ESC", "size": "1.5U-wide", "mode": "standard", "y": 0}
+        ]
+      ]
+    }
+  ]
+}
+```
+
+Global defaults are inherited by every key. Per-key values take precedence;
+command-line `--mode` and `--no-mask` are applied last. The mask is always
+disabled for standard keys, regardless of a shared default.
+
+Each row lists keys in reading order, with taller keys entered once at the row
+where they begin. Thumb clusters are separate sections. Rows are organizational
+only: they do not control the print plate position, switch spacing, or firmware.
+The key size specifies which model template to use. Section names and IDs can be
+changed to describe any keyboard arrangement. Key IDs should remain stable when
+you change legends so that the output names stay predictable. IDs are unique
+across all sections, including on case-insensitive filesystems.
+
+### Layout-level fields
+
+| Field | Meaning |
+|---|---|
+| `schema_version` | Required version number, currently `1`. |
+| `name` | A filesystem-safe layout name used for the default output directory. |
+| `description` | Optional descriptive text. |
+| `expected_keys` | Optional physical position count; an error is reported when it differs. Change or remove it when changing the key count. |
+| `defaults` | Shared generator settings. |
+| `sections` | An array of named keyboard sections, each containing rows of key objects. |
+
+### Key fields
+
+| Field | Meaning |
+|---|---|
+| `id` | Required unique physical position ID; becomes the output filename. |
+| `legend` | Text or Unicode legend required unless using an SVG or disabling a key. |
+| `shift_legend` | Optional second legend, positioned to the installed-view left of the primary legend. |
+| `svg` | Path to a closed, filled SVG outline instead of text. |
+| `enabled` | Default `true`; set `false` to skip a position while preserving its ID in the layout. |
+| `mode` | `led` or `standard`. |
+| `size` | `1U`, `1.5U`, `1.5U-wide`, `2U` or `2U-wide`. |
+| `optical_mask` | Boolean; only relevant to LED keys. |
+| `font` | Custom TTF/OTF file. |
+| `stl` | Custom face-down STL for a standard key. |
+| `template` | Custom compatible blank 3MF; also supplies the printing profile. |
+| `flip_stl` | Boolean to flip an upside-up STL 180° about Y. |
+| `height` | Legend height in millimeters. |
+| `max_width` | Maximum width in millimeters; shrinks the legend uniformly. |
+| `x`, `y` | Installed-view offset in millimeters (north is +Y). |
+| `rotate` | Counterclockwise installed-view rotation in degrees. |
+| `gap` | Gap between text legends in millimeters. |
+| `depth` | Inlay depth; default depends on mode. |
+| `mask_margin` | Optical-mask opening clearance in millimeters. |
+
+All generator settings from `mode` onward may be used in the global
+`defaults` or overridden on a key. For optional inherited fields such as
+`stl`, `template`, `font`, `max_width` and `depth`, set the per-key value to
+`null` to clear the inherited value and use the engine default. The special
+`id`, `legend`, `shift_legend`, `svg`, and `enabled` fields are per-key only.
+
+Paths explicitly specified in JSON (STL, 3MF, font, SVG) resolve relative to
+the **JSON file's directory**, not the shell's current working directory.
+Absolute paths work too. Omit model paths to use the bundled templates.
+All dimensions are in millimeters.
+
+### Printing and validation
+
+`--dry-run` is dependency-free and checks JSON structure, duplicate keys,
+selection, file paths, basic generator options, and output collisions.
+It is not a geometry or slicing test. Actual generation calls the established
+single-key generator and its mesh validation for each key. It refuses to
+overwrite existing 3MFs unless `--force` is provided. By default a geometry
+failure stops the batch; `--keep-going` attempts other keys and exits nonzero
+if any fail. The optional `--manifest` JSON records the result per key, including
+failed or not-run positions.
+
+The existing generator scales text outlines by their actual height (not
+typographic font size), so punctuation may require smaller heights or an SVG
+outline for more consistent appearance. This is particularly important for
+periods, commas, underscores, and paired symbols. Verify small strokes at the
+target nozzle diameter.
+
+Inspect all newly generated keycaps in Bambu Studio. Confirm material
+assignments, mask openings, optical paths and stem fit; print a small sample
+before generating and printing the complete set.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -p 'test_layout.py' -v
+```
+
+The layout parser and planner tests do not require native geometry packages.
+An optional integration smoke test invokes the actual engine if its
+dependencies are installed.

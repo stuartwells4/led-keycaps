@@ -1,0 +1,152 @@
+{
+  "$schema": "layout.schema.json",
+  "schema_version": 1,
+  "name": "ergodox-ez-qwerty",
+  "description": "Editable 76-key ErgoDox EZ example. Mixed LED alpha/symbol keys and standard modifiers. Example legends, not a firmware keymap.",
+  "expected_keys": 76,
+  "defaults": {
+    "mode": "led",
+    "size": "1U",
+    "optical_mask": true,
+    "height": 3.5,
+    "max_width": 10.5,
+    "x": 0.0,
+    "y": 3.0,
+    "gap": 0.8,
+    "mask_margin": 0.1
+  },
+  "sections": [
+    {
+      "id": "left-main",
+      "label": "Left half, main keys (left to right)",
+      "rows": [
+        [
+          {"id": "L-r1-c1", "legend": "=", "shift_legend": "+", "mode": "standard", "size": "1.5U-wide", "height": 2.5, "y": 0},
+          {"id": "L-r1-c2", "legend": "1", "shift_legend": "!"},
+          {"id": "L-r1-c3", "legend": "2", "shift_legend": "@"},
+          {"id": "L-r1-c4", "legend": "3", "shift_legend": "#"},
+          {"id": "L-r1-c5", "legend": "4", "shift_legend": "$"},
+          {"id": "L-r1-c6", "legend": "5", "shift_legend": "%"},
+          {"id": "L-r1-c7", "legend": "Mute", "mode": "standard", "size": "1U", "y": 0.0, "height": 2.8}
+        ],
+        [
+          {"id": "L-r2-c1", "legend": "Tab", "mode": "standard", "size": "1.5U-wide", "y": 0.0},
+          {"id": "L-r2-c2", "legend": "Q"},
+          {"id": "L-r2-c3", "legend": "W"},
+          {"id": "L-r2-c4", "legend": "E"},
+          {"id": "L-r2-c5", "legend": "R"},
+          {"id": "L-r2-c6", "legend": "T"},
+          {"id": "L-r2-c7", "legend": "Vol+", "mode": "standard", "size": "1.5U", "y": 0.0, "height": 2.8}
+        ],
+        [
+          {"id": "L-r3-c1", "legend": "Caps", "mode": "standard", "size": "1.5U-wide", "y": 0.0},
+          {"id": "L-r3-c2", "legend": "A"},
+          {"id": "L-r3-c3", "legend": "S"},
+          {"id": "L-r3-c4", "legend": "D"},
+          {"id": "L-r3-c5", "legend": "F"},
+          {"id": "L-r3-c6", "legend": "G"}
+        ],
+        [
+          {"id": "L-r4-c1", "legend": "Shift", "mode": "standard", "size": "1.5U-wide", "y": 0.0},
+          {"id": "L-r4-c2", "legend": "Z"},
+          {"id": "L-r4-c3", "legend": "X"},
+          {"id": "L-r4-c4", "legend": "C"},
+          {"id": "L-r4-c5", "legend": "V"},
+          {"id": "L-r4-c6", "legend": "B"},
+          {"id": "L-r4-c7", "legend": "Vol-", "mode": "standard", "size": "1.5U", "y": 0.0, "height": 2.8}
+        ],
+        [
+          {"id": "L-r5-c1", "legend": "Fn", "mode": "standard", "size": "1U", "y": 0.0},
+          {"id": "L-r5-c2", "legend": "`", "shift_legend": "~", "height": 2.0, "max_width": 8.5},
+          {"id": "L-r5-c3", "legend": "\\", "shift_legend": "|", "height": 3},
+          {"id": "L-r5-c4", "legend": "←"},
+          {"id": "L-r5-c5", "legend": "→"}
+        ]
+      ]
+    },
+    {
+      "id": "left-thumb",
+      "label": "Left thumb cluster",
+      "rows": [
+        [
+          {"id": "L-t1", "legend": "⌘", "mode": "standard", "size": "1U", "y": 0.0},
+          {"id": "L-t2", "legend": "Alt", "mode": "standard", "size": "1U", "y": 0.0}
+        ],
+        [
+          {"id": "L-t3", "legend": "Bksp", "mode": "standard", "size": "2U", "y": 0.0},
+          {"id": "L-t4", "legend": "Del", "mode": "standard", "size": "2U", "y": 0.0},
+          {"id": "L-t5", "legend": "Home", "mode": "standard", "size": "1U", "y": 0.0, "height": 2.8}
+        ],
+        [
+          {"id": "L-t6", "legend": "End", "mode": "standard", "size": "1U", "y": 0.0, "height": 2.8}
+        ]
+      ]
+    },
+    {
+      "id": "right-main",
+      "label": "Right half, main keys (left to right)",
+      "rows": [
+        [
+          {"id": "R-r1-c1", "legend": "Esc", "mode": "standard", "size": "1U", "y": 0.0},
+          {"id": "R-r1-c2", "legend": "6", "shift_legend": "^"},
+          {"id": "R-r1-c3", "legend": "7", "shift_legend": "&"},
+          {"id": "R-r1-c4", "legend": "8", "shift_legend": "*"},
+          {"id": "R-r1-c5", "legend": "9", "shift_legend": "("},
+          {"id": "R-r1-c6", "legend": "0", "shift_legend": ")"},
+          {"id": "R-r1-c7", "legend": "-", "shift_legend": "_", "mode": "standard", "size": "1.5U-wide", "height": 2.5, "y": 0}
+        ],
+        [
+          {"id": "R-r2-c1", "legend": "Fn", "mode": "standard", "size": "1.5U", "y": 0.0},
+          {"id": "R-r2-c2", "legend": "Y"},
+          {"id": "R-r2-c3", "legend": "U"},
+          {"id": "R-r2-c4", "legend": "I"},
+          {"id": "R-r2-c5", "legend": "O"},
+          {"id": "R-r2-c6", "legend": "P"},
+          {"id": "R-r2-c7", "legend": "\\", "shift_legend": "|", "mode": "standard", "size": "1.5U-wide", "height": 3, "y": 0}
+        ],
+        [
+          {"id": "R-r3-c2", "legend": "H"},
+          {"id": "R-r3-c3", "legend": "J"},
+          {"id": "R-r3-c4", "legend": "K"},
+          {"id": "R-r3-c5", "legend": "L"},
+          {"id": "R-r3-c6", "legend": ";", "shift_legend": ":", "height": 2.3, "max_width": 7},
+          {"id": "R-r3-c7", "legend": "'", "shift_legend": "\"", "mode": "standard", "size": "1.5U-wide", "height": 2.0, "y": 0, "max_width": 7}
+        ],
+        [
+          {"id": "R-r4-c1", "legend": "Menu", "mode": "standard", "size": "1.5U", "y": 0.0, "height": 2.8},
+          {"id": "R-r4-c2", "legend": "N"},
+          {"id": "R-r4-c3", "legend": "M"},
+          {"id": "R-r4-c4", "legend": ",", "shift_legend": "<", "height": 2.2, "max_width": 8.5},
+          {"id": "R-r4-c5", "legend": ".", "shift_legend": ">", "height": 2.2, "max_width": 8.5},
+          {"id": "R-r4-c6", "legend": "/", "shift_legend": "?", "height": 3.2},
+          {"id": "R-r4-c7", "legend": "Shift", "mode": "standard", "size": "1.5U-wide", "y": 0.0}
+        ],
+        [
+          {"id": "R-r5-c1", "legend": "↑"},
+          {"id": "R-r5-c2", "legend": "↓"},
+          {"id": "R-r5-c3", "legend": "[", "shift_legend": "{"},
+          {"id": "R-r5-c4", "legend": "]", "shift_legend": "}"},
+          {"id": "R-r5-c5", "legend": "Fn", "mode": "standard", "size": "1U", "y": 0.0}
+        ]
+      ]
+    },
+    {
+      "id": "right-thumb",
+      "label": "Right thumb cluster",
+      "rows": [
+        [
+          {"id": "R-t1", "legend": "Ctrl", "mode": "standard", "size": "1U", "y": 0.0, "height": 2.8},
+          {"id": "R-t2", "legend": "⌘", "mode": "standard", "size": "1U", "y": 0.0}
+        ],
+        [
+          {"id": "R-t3", "legend": "PgUp", "mode": "standard", "size": "1U", "y": 0.0, "height": 2.8},
+          {"id": "R-t4", "legend": "Enter", "mode": "standard", "size": "2U", "y": 0.0, "height": 3},
+          {"id": "R-t5", "legend": "Space", "mode": "standard", "size": "2U", "y": 0.0, "height": 3}
+        ],
+        [
+          {"id": "R-t6", "legend": "PgDn", "mode": "standard", "size": "1U", "y": 0.0, "height": 2.8}
+        ]
+      ]
+    }
+  ]
+}

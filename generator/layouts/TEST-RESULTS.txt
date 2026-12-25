@@ -1,0 +1,13 @@
+test_collision_and_force (test_layout.LayoutTests.test_collision_and_force) ... ok
+test_defaults_relative_paths_and_disabled_position (test_layout.LayoutTests.test_defaults_relative_paths_and_disabled_position) ... ok
+test_dispatch_stop_continue_and_manifest (test_layout.LayoutTests.test_dispatch_stop_continue_and_manifest) ... ok
+test_dry_run_no_writes (test_layout.LayoutTests.test_dry_run_no_writes) ... ok
+test_ergodox_counts_default_modes_and_selection (test_layout.LayoutTests.test_ergodox_counts_default_modes_and_selection) ... ok
+test_invalid_config_and_selection (test_layout.LayoutTests.test_invalid_config_and_selection) ... ok
+test_override_mode_and_mask_and_symbol_escaping (test_layout.LayoutTests.test_override_mode_and_mask_and_symbol_escaping) ... ok
+test_real_engine_smoke (test_layout.LayoutTests.test_real_engine_smoke) ... skipped 'Native geometry dependencies not installed'
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.077s
+
+OK (skipped=1)
