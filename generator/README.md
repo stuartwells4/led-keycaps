@@ -7,8 +7,13 @@ A command-line Python tool for making printable, multicolor XDA keycaps from the
 Python 3.11–3.13 is recommended (tested with 3.12). On macOS or Linux, from this directory:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+deactivate
+
+python3.12 -m venv .venv312
+source .venv312/bin/activate
+
+python --version
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python keycap.py --help
 ```

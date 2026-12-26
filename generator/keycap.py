@@ -2,15 +2,6 @@
 # Copyright (c) 2026 Stuart Wells
 # SPDX-License-Identifier: MIT
 
-"""
-JSON-driven keyboard layout generator for custom 3D-printable keycaps.
-
-Supports standard multicolor and LED shine-through keycaps,
-configurable legends, and complete keyboard layout generation.
-
-Project: https://github.com/stuartwells4/led-keycaps
-"""
-
 """Generate face-down, flush two-material keycaps from STL or LED 3MF blanks."""
 from __future__ import annotations
 
