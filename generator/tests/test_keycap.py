@@ -1,3 +1,16 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Stuart Wells
+# SPDX-License-Identifier: MIT
+
+"""
+JSON-driven keyboard layout generator for custom 3D-printable keycaps.
+
+Supports standard multicolor and LED shine-through keycaps,
+configurable legends, and complete keyboard layout generation.
+
+Project: https://github.com/stuartwells4/led-keycaps
+"""
+
 """Regression tests for the delivered templates and material partition."""
 import sys
 from pathlib import Path
