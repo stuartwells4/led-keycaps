@@ -141,14 +141,51 @@ across all sections, including on case-insensitive filesystems.
 | `x`, `y` | Installed-view offset in millimeters (north is +Y). |
 | `rotate` | Counterclockwise installed-view rotation in degrees. |
 | `gap` | Gap between text legends in millimeters. |
+| `shift_x` | Absolute X center of shift legend (mm); `x` becomes primary center. |
+| `shift_y` | Absolute Y center of shift legend (mm); defaults to `y`. |
+| `shift_height` | Shift outline height (mm) before width fitting; defaults to `height`. |
+| `shift_rotate` | Shift rotation in degrees counterclockwise; defaults to `rotate`. |
 | `depth` | Inlay depth; default depends on mode. |
 | `mask_margin` | Optical-mask opening clearance in millimeters. |
 
 All generator settings from `mode` onward may be used in the global
 `defaults` or overridden on a key. For optional inherited fields such as
-`stl`, `template`, `font`, `max_width` and `depth`, set the per-key value to
+`stl`, `template`, `font`, `max_width`, `depth` and the four shift controls, set the per-key value to
 `null` to clear the inherited value and use the engine default. The special
 `id`, `legend`, `shift_legend`, `svg`, and `enabled` fields are per-key only.
+
+### Independently positioned shift legends
+
+For example, replace the entry for the 7/& key with:
+
+```json
+{
+  "id": "R-r1-c3",
+  "legend": "7",
+  "shift_legend": "&",
+  "y": 2.0,
+  "shift_y": 4.0,
+  "shift_height": 3.0,
+  "gap": 1.5
+}
+```
+
+`shift_y` is an absolute center coordinate, not an offset from `y`. Use
+positive Y for north. To place both legends at explicit X centers, set
+`x` and `shift_x` (e.g. `2.5` and `-2.5`). Otherwise `x` remains the center
+of the automatic horizontal pair, with `gap` separating the outlines.
+With explicit X centers, `gap` is ignored.
+
+If any of the new fields is supplied, `rotate` rotates the primary outline
+individually, and `shift_rotate` rotates the shift outline independently
+(defaults to `rotate`). With none supplied, the old whole-pair rotation and
+placement are unchanged. `max_width` can shrink both outlines uniformly;
+explicit centers remain fixed. Values outside the printable surface or the
+LED spreading region are rejected by the geometry engine.
+
+All four fields can be placed in `defaults`; they only apply to keys with
+`shift_legend`. Per-key overrides take precedence, and `null` clears an
+inherited shift setting. The original ErgoDox example is unchanged.
 
 Paths explicitly specified in JSON (STL, 3MF, font, SVG) resolve relative to
 the **JSON file's directory**, not the shell's current working directory.

@@ -135,6 +135,35 @@
         "mask_margin": {
           "type": "number",
           "minimum": 0
+        },
+        "shift_x": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Absolute installed-view shift X center in mm; x becomes primary center."
+        },
+        "shift_y": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Absolute installed-view shift Y center in mm; defaults to y."
+        },
+        "shift_height": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "description": "Shift outline height in mm before width fitting; defaults to height."
+        },
+        "shift_rotate": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Shift rotation in installed view, degrees CCW; defaults to rotate."
         }
       }
     },
@@ -326,6 +355,35 @@
         "mask_margin": {
           "type": "number",
           "minimum": 0
+        },
+        "shift_x": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Absolute installed-view shift X center in mm; x becomes primary center."
+        },
+        "shift_y": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Absolute installed-view shift Y center in mm; defaults to y."
+        },
+        "shift_height": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "description": "Shift outline height in mm before width fitting; defaults to height."
+        },
+        "shift_rotate": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Shift rotation in installed view, degrees CCW; defaults to rotate."
         }
       },
       "allOf": [
@@ -420,6 +478,64 @@
             ],
             "properties": {
               "legend": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "shift_x"
+                ],
+                "properties": {
+                  "shift_x": {
+                    "type": "number"
+                  }
+                }
+              },
+              {
+                "required": [
+                  "shift_y"
+                ],
+                "properties": {
+                  "shift_y": {
+                    "type": "number"
+                  }
+                }
+              },
+              {
+                "required": [
+                  "shift_height"
+                ],
+                "properties": {
+                  "shift_height": {
+                    "type": "number"
+                  }
+                }
+              },
+              {
+                "required": [
+                  "shift_rotate"
+                ],
+                "properties": {
+                  "shift_rotate": {
+                    "type": "number"
+                  }
+                }
+              }
+            ]
+          },
+          "then": {
+            "required": [
+              "shift_legend"
+            ],
+            "properties": {
+              "shift_legend": {
                 "type": "string",
                 "minLength": 1,
                 "pattern": "\\S"

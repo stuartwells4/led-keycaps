@@ -80,11 +80,39 @@ A custom STL uses its own actual size and stem, not the dimensions from `--size`
 | `--x MM`, `--y MM` | Installed-view placement; default (0, 3), north positive |
 | `--rotate DEGREES` | Counterclockwise rotation in installed view |
 | `--gap MM` | Paired legend horizontal gap, default 0.8 mm |
+| `--shift-x MM` | Absolute X center of shift legend; `--x` becomes primary center |
+| `--shift-y MM` | Absolute Y center of shift legend; defaults to `--y` |
+| `--shift-height MM` | Shift legend outline height before width fitting; defaults to `--height` |
+| `--shift-rotate DEGREES` | Shift legend rotation counterclockwise; defaults to `--rotate` |
 | `--depth MM` | Absolute cut depth from the bed plane; default 0.5 mm standard, 0.8 mm LED |
 | `--mask-margin MM` | Legend clearance in the optical mask, default 0.10 mm |
 | `--force` | Explicitly replace an existing output file |
 
-The tool mirrors X automatically for the face-down print orientation (north remains +Y), so letters read correctly when the cap is installed. It honors interior holes in letters such as A, O, 8, and &. Pair legends are horizontal. The text renderer handles basic glyph placement and advances, not complex-script shaping or kerning.
+The tool mirrors X automatically for the face-down print orientation (north remains +Y), so letters read correctly when the cap is installed. It honors interior holes in letters such as A, O, 8, and &. Paired legends are horizontal by default. The text renderer handles basic glyph placement and advances, not complex-script shaping or kerning.
+
+### Independent shift legends
+
+All four shift controls are optional and require `--shift-legend`. Without
+any of them, existing layouts retain the original centered pair and group
+rotation. With any of them, each legend is individually rotated around its
+center. `--rotate` controls the primary legend and the shift legend unless
+`--shift-rotate` is supplied; both use degrees counterclockwise. The primary
+legend has Y center `--y`, and the shift legend has Y center `--shift-y` (or
+`--y` when omitted). North is positive Y.
+
+If `--shift-x` is omitted, the horizontal pair is centered on `--x`, with the
+shift on the left and `--gap` between the outlines. If `--shift-x` is provided,
+`--x` and `--shift-x` are the respective absolute X centers and `--gap` no
+longer determines their separation. `--max-width` may shrink both shapes
+uniformly (including heights); automatic gaps shrink with the pair, but
+explicit centers are preserved. Explicit X centers too far apart to fit the
+maximum width are rejected. The existing keycap surface and optical-spreading
+region checks still apply.
+
+```bash
+python keycap.py --mode led --legend 7 --shift-legend '&' \
+  --y 2 --shift-y 4 --gap 1.5 --shift-height 3 --max-width 10.5 -o 7-and.3mf
+```
 
 For SVGs, convert strokes and shapes to filled closed paths and flatten transforms, clips, CSS and masks before export. Only path elements in SVG/group containers are supported; SVG Y is automatically converted to upward-positive coordinates. Filled paths support nonzero/even-odd fill rules.
 

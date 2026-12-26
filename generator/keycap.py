@@ -221,9 +221,55 @@ def size_shape(geom, height):
                           xfact=scale, yfact=scale, origin=(0, 0))
 
 
+SHIFT_FIELDS = ("shift_x", "shift_y", "shift_height", "shift_rotate")
+
+
+def center_shape(geom):
+    """Center an outline by its bounding box, in installed-view coordinates."""
+    x0, y0, x1, y1 = geom.bounds
+    return affinity.translate(geom, -(x0 + x1) / 2, -(y0 + y1) / 2)
+
+
+def independent_pair(geom, args):
+    """Position two glyphs independently; explicit centers survive width fitting."""
+    primary = center_shape(affinity.rotate(geom, args.rotate, origin=(0, 0)))
+    shift = size_shape(text_shape(args.shift_legend, args.font),
+                       args.shift_height if args.shift_height is not None else args.height)
+    shift = center_shape(affinity.rotate(shift, args.shift_rotate if args.shift_rotate is not None
+                                         else args.rotate, origin=(0, 0)))
+    pw = primary.bounds[2] - primary.bounds[0]
+    sw = shift.bounds[2] - shift.bounds[0]
+    # Automatic placement keeps the pair centered on x and fits the complete
+    # width (including the gap), just as the legacy horizontal pair does.
+    # Explicit shift_x selects absolute centers and must not be rescaled.
+    scale = 1.0
+    if args.max_width is not None:
+        if args.shift_x is None:
+            scale = min(1.0, args.max_width / (pw + sw + args.gap))
+        else:
+            separation = abs(args.x - args.shift_x)
+            require(separation < args.max_width,
+                    "Explicit legend X positions cannot fit within max-width.")
+            scale = min(1.0, args.max_width / max(pw, sw),
+                        (args.max_width - separation) / ((pw + sw) / 2))
+    primary = affinity.scale(primary, scale, scale, origin=(0, 0))
+    shift = affinity.scale(shift, scale, scale, origin=(0, 0))
+    if args.shift_x is None:
+        px = args.x + (sw + args.gap) * scale / 2
+        sx = args.x - (pw + args.gap) * scale / 2
+    else:
+        px, sx = args.x, args.shift_x
+    sy = args.y if args.shift_y is None else args.shift_y
+    return unary_union([affinity.translate(primary, px, args.y),
+                        affinity.translate(shift, sx, sy)])
+
+
 def make_legend(args):
     geom = svg_shape(args.svg) if args.svg else text_shape(args.legend, args.font)
     geom = size_shape(geom, args.height)
+    if args.shift_legend and any(getattr(args, name, None) is not None for name in SHIFT_FIELDS):
+        geom = independent_pair(geom, args)
+        return valid_poly(affinity.scale(geom, -1, 1, origin=(0, 0)))
     if args.shift_legend:
         shift = size_shape(text_shape(args.shift_legend, args.font), args.height)
         shift = affinity.translate(shift, xoff=-shift.bounds[2] - args.gap/2)
@@ -483,10 +529,17 @@ def generate(args):
     require(output.suffix.lower() == ".3mf", "Output must end in .3mf.")
     require(not output.exists() or args.force, "Output exists; use --force to replace it.")
     require(not args.svg or not args.shift_legend, "Use either SVG or text pair, not both.")
+    shift_values = [getattr(args, name, None) for name in SHIFT_FIELDS]
+    require(not any(value is not None for value in shift_values) or bool(args.shift_legend),
+            "Shift positioning and size options require --shift-legend.")
+    require(all(value is None or math.isfinite(value) for value in shift_values),
+            "Shift arguments must be finite.")
+    require(args.shift_height is None or args.shift_height > 0, "Shift height must be positive.")
     require(args.gap >= 0 and args.height > 0 and (args.max_width is None or args.max_width > 0),
             "Height/max-width must be positive and gap nonnegative.")
     require(all(math.isfinite(a) for a in (args.height, args.x, args.y, args.rotate, args.gap,
-                                          args.mask_margin, args.depth if args.depth is not None else 1)),
+                                          args.mask_margin, args.depth if args.depth is not None else 1,
+                                          args.max_width if args.max_width is not None else 1)),
             "Numeric arguments must be finite.")
     require(args.mask_margin >= 0, "Mask margin must be nonnegative.")
     project = Project(template)
@@ -568,6 +621,10 @@ def parser():
     legend.add_argument("--legend", help="Text/Unicode legend in installed viewing orientation.")
     legend.add_argument("--svg", type=Path, help="Filled, untransformed SVG paths.")
     p0.add_argument("--shift-legend", help="Secondary text placed to the left of the primary legend.")
+    p0.add_argument("--shift-x", type=float, help="Absolute installed-view X center of shift legend (mm); --x becomes primary center.")
+    p0.add_argument("--shift-y", type=float, help="Absolute installed-view Y center of shift legend (mm); defaults to --y.")
+    p0.add_argument("--shift-height", type=float, help="Shift outline height (mm) before width fitting; defaults to --height.")
+    p0.add_argument("--shift-rotate", type=float, help="Shift rotation in installed view (degrees CCW); defaults to --rotate.")
     p0.add_argument("--font", type=Path, default=HOME / "fonts" / "DejaVuSans-Bold.ttf")
     p0.add_argument("--height", type=float, default=3.5, help="Visible legend height (mm).")
     p0.add_argument("--max-width", type=float, help="Uniformly shrink group if wider than this many mm.")

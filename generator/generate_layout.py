@@ -22,7 +22,8 @@ SIZES = ("1U", "1.5U", "1.5U-wide", "2U", "2U-wide")
 MODES = ("standard", "led")
 ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$")
 PATH_FIELDS = {"font", "stl", "template", "svg"}
-NUMERIC_FIELDS = {"height", "max_width", "gap", "x", "y", "rotate", "depth", "mask_margin"}
+SHIFT_FIELDS = {"shift_x", "shift_y", "shift_height", "shift_rotate"}
+NUMERIC_FIELDS = {"height", "max_width", "gap", "x", "y", "rotate", "depth", "mask_margin"} | SHIFT_FIELDS
 BOOL_FIELDS = {"optical_mask", "flip_stl"}
 OPTION_FIELDS = {"mode", "size"} | (PATH_FIELDS - {"svg"}) | NUMERIC_FIELDS | BOOL_FIELDS
 KEY_FIELDS = OPTION_FIELDS | {"id", "legend", "shift_legend", "svg", "enabled"}
@@ -84,12 +85,12 @@ def validate_options(options, context):
         elif name in BOOL_FIELDS:
             require(type(val) is bool, f"{context}.{name}: expected true or false.")
         elif name in NUMERIC_FIELDS:
-            # null clears inherited optional depth/max-width.
-            if val is None and name in {"depth", "max_width"}:
+            # null clears inherited optional values.
+            if val is None and name in {"depth", "max_width"} | SHIFT_FIELDS:
                 continue
             require(type(val) in (float, int) and math.isfinite(val),
                     f"{context}.{name}: expected a finite number.")
-            if name in {"height", "max_width", "depth"}:
+            if name in {"height", "max_width", "depth", "shift_height"}:
                 require(val > 0, f"{context}.{name}: must be positive.")
             if name in {"gap", "mask_margin"}:
                 require(val >= 0, f"{context}.{name}: must be nonnegative.")
@@ -176,6 +177,12 @@ def load_layout(path: Path | str) -> Layout:
                 require(not enabled or has_text or has_svg, f"{kid}: enabled key needs a legend or svg.")
                 require(effective.get("shift_legend") is None or has_text,
                         f"{kid}: shift_legend requires a text legend.")
+                if effective.get("shift_legend") is None:
+                    require(not any(options.get(name) is not None for name in SHIFT_FIELDS),
+                            f"{kid}: shift positioning and size options require shift_legend.")
+                    # Global shift defaults apply only to paired text keys.
+                    for name in SHIFT_FIELDS:
+                        effective.pop(name, None)
                 keys.append(KeySpec(kid, sid, ri, ci, enabled, effective))
     if "expected_keys" in data:
         count = data["expected_keys"]
@@ -304,6 +311,9 @@ def manifest_row(job, status, error=None):
            "shift_legend": opts.get("shift_legend"),
            "svg": str(opts["svg"]) if opts.get("svg") else None,
            "output": job.output.name, "status": status}
+    for field in sorted(SHIFT_FIELDS):
+        if opts.get(field) is not None:
+            row[field] = opts[field]
     if error is not None:
         row["error"] = str(error)
     return row
