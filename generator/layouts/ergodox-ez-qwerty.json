@@ -12,7 +12,7 @@
     "max_width": 10.5,
     "x": 0.0,
     "y": 3.0,
-    "gap": 0.8,
+    "gap": 2.0,
     "mask_margin": 0.1
   },
   "sections": [
