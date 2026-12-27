@@ -165,7 +165,7 @@ python keycap.py --mode led --legend 7 --shift-legend '&' \
   --y 2 --shift-y 4 --gap 1.5 --shift-height 3 --max-width 10.5 -o 7-and.3mf
 ```
 
-For SVGs, convert strokes and shapes to filled closed paths and flatten transforms, clips, CSS and masks before export. Only path elements in SVG/group containers are supported; SVG Y is automatically converted to upward-positive coordinates. Filled paths support nonzero/even-odd fill rules.
+For SVGs, convert strokes and shapes to filled paths and flatten transforms, clips, CSS and masks before export. Only path elements in SVG/group containers are supported; SVG Y is automatically converted to upward-positive coordinates. Filled paths support nonzero/even-odd fill rules and implicit closure. Class names alone are ignored; inline and external CSS stylesheets are not supported. The bundled [Bootstrap SVG icons](svg/) can be used directly; the [example ErgoDox layout](layouts/ergodox-ez-qwerty.json) uses them for centered media, navigation, and modifier legends.
 
 ```bash
 python keycap.py --mode led --svg symbol.svg --height 4 --y 2.5 -o symbol.3mf
