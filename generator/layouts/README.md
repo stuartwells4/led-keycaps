@@ -136,7 +136,8 @@ across all sections, including on case-insensitive filesystems.
 | `stl` | Custom face-down STL for a standard key. |
 | `template` | Custom compatible blank 3MF; also supplies the printing profile. |
 | `flip_stl` | Boolean to flip an upside-up STL 180° about Y. |
-| `height` | Legend height in millimeters. |
+| `height` | Nominal legend height in millimeters, before expansion. |
+| `legend_expand` | Nonnegative outward offset of the final outline per edge (mm); default 0.0. |
 | `max_width` | Maximum width in millimeters; shrinks the legend uniformly. |
 | `x`, `y` | Installed-view offset in millimeters (north is +Y). |
 | `rotate` | Counterclockwise installed-view rotation in degrees. |
@@ -153,6 +154,46 @@ All generator settings from `mode` onward may be used in the global
 `stl`, `template`, `font`, `max_width`, `depth` and the four shift controls, set the per-key value to
 `null` to clear the inherited value and use the engine default. The special
 `id`, `legend`, `shift_legend`, `svg`, and `enabled` fields are per-key only.
+
+### Legend expansion for print appearance
+
+Face-down printing on an Engineering Plate or another smoother build surface
+may make legends look thinner or sharper than on textured PEI. This can also
+depend on the first-layer extrusion and plate calibration. After checking the
+print profile, use `legend_expand` to adjust the modeled stroke thickness
+instead of changing the font size or compensating the entire keycap.
+
+To apply the same expansion across the keyboard, add the following field to
+the existing `defaults` object (preserve all other defaults):
+
+```json
+"legend_expand": 0.05
+```
+
+To override it for an individual key:
+
+```json
+{
+  "id": "L-r3-c2",
+  "legend": "A",
+  "legend_expand": 0.075
+}
+```
+
+The value is an outward offset per edge in millimeters: 0.05 mm adds about
+0.10 mm to the width of a straight stroke. A value of 0.0 disables expansion,
+including when overriding a global default. Existing layouts that omit the
+field retain their previous legend geometry.
+
+It works with text, paired shift legends and SVG files, both standard and LED.
+The geometry engine reserves room for the offset during width fitting, and
+recalculates the inlay pocket and optical-mask openings from the expanded
+outline. The nominal character height can grow by twice the offset and gaps can
+shrink. Too much expansion may close small holes, merge characters or exceed
+the printable/optical area. For a 0.2 mm nozzle, start with 0.025–0.05 mm and
+test a few keys before generating a complete set. See
+[legend stroke thickness](../README.md#legend-stroke-thickness-build-plate-compensation)
+for more details.
 
 ### Independently positioned shift legends
 

@@ -26,7 +26,7 @@ MODES = ("standard", "led")
 ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$")
 PATH_FIELDS = {"font", "stl", "template", "svg"}
 SHIFT_FIELDS = {"shift_x", "shift_y", "shift_height", "shift_rotate"}
-NUMERIC_FIELDS = {"height", "max_width", "gap", "x", "y", "rotate", "depth", "mask_margin"} | SHIFT_FIELDS
+NUMERIC_FIELDS = {"height", "max_width", "gap", "x", "y", "rotate", "depth", "mask_margin", "legend_expand"} | SHIFT_FIELDS
 BOOL_FIELDS = {"optical_mask", "flip_stl"}
 OPTION_FIELDS = {"mode", "size"} | (PATH_FIELDS - {"svg"}) | NUMERIC_FIELDS | BOOL_FIELDS
 KEY_FIELDS = OPTION_FIELDS | {"id", "legend", "shift_legend", "svg", "enabled"}
@@ -35,7 +35,7 @@ SECTION_FIELDS = {"id", "label", "rows"}
 DEFAULTS: dict[str, Any] = {
     "mode": "standard", "size": "1U", "optical_mask": True,
     "height": 3.5, "gap": 0.8, "x": 0.0, "y": 3.0, "rotate": 0.0,
-    "mask_margin": 0.1, "flip_stl": False,
+    "mask_margin": 0.1, "legend_expand": 0.0, "flip_stl": False,
 }
 
 
@@ -95,7 +95,7 @@ def validate_options(options, context):
                     f"{context}.{name}: expected a finite number.")
             if name in {"height", "max_width", "depth", "shift_height"}:
                 require(val > 0, f"{context}.{name}: must be positive.")
-            if name in {"gap", "mask_margin"}:
+            if name in {"gap", "mask_margin", "legend_expand"}:
                 require(val >= 0, f"{context}.{name}: must be nonnegative.")
             if name == "depth":
                 require(val <= 1.5, f"{context}.depth: must be <= 1.5 mm.")
@@ -214,6 +214,9 @@ def normalize_options(layout, key, mode_override=None, no_mask=False):
                 f"{key.id}: LED mode cannot use stl or flip_stl; use an optical template.")
         if opts.get("depth") is not None:
             require(opts["depth"] >= 0.65, f"{key.id}: LED depth must be >= 0.65 mm.")
+    if opts["legend_expand"] and opts.get("max_width") is not None:
+        require(opts["max_width"] > 2 * opts["legend_expand"],
+                f"{key.id}: max_width must exceed twice legend_expand.")
     for field in PATH_FIELDS:
         if opts.get(field) is not None:
             opts[field] = resolve_input(opts[field], layout.path.parent)
@@ -312,6 +315,7 @@ def manifest_row(job, status, error=None):
            "column": job.key.column, "size": opts["size"], "mode": opts["mode"],
            "optical_mask": opts["optical_mask"], "legend": opts.get("legend"),
            "shift_legend": opts.get("shift_legend"),
+           "legend_expand": opts["legend_expand"],
            "svg": str(opts["svg"]) if opts.get("svg") else None,
            "output": job.output.name, "status": status}
     for field in sorted(SHIFT_FIELDS):

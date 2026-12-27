@@ -1,16 +1,3 @@
-#!/usr/bin/env python3
-# Copyright (c) 2026 Stuart Wells
-# SPDX-License-Identifier: MIT
-
-"""
-JSON-driven keyboard layout generator for custom 3D-printable keycaps.
-
-Supports standard multicolor and LED shine-through keycaps,
-configurable legends, and complete keyboard layout generation.
-
-Project: https://github.com/stuartwells4/led-keycaps
-"""
-
 """Regression tests for the delivered templates and material partition."""
 import sys
 from pathlib import Path
@@ -91,6 +78,123 @@ class GeneratorTests(unittest.TestCase):
         x0,y0,x1,y1 = geom.bounds
         self.assertAlmostEqual((x0+x1)/2, -2)
         self.assertAlmostEqual((y0+y1)/2, 3)
+
+    def test_legacy_pair_rotation_and_placement(self):
+        args = k.parser().parse_args(["--legend", "7", "--shift-legend", "&", "--height", "3.5",
+            "--gap", "0.8", "--rotate", "35", "--max-width", "5", "--x", "1", "--y", "2",
+            "-o", "dummy.3mf"])
+        main = k.size_shape(k.text_shape(args.legend, args.font), args.height)
+        shift = k.size_shape(k.text_shape(args.shift_legend, args.font), args.height)
+        main = k.affinity.translate(main, xoff=-main.bounds[0]+args.gap/2)
+        shift = k.affinity.translate(shift, xoff=-shift.bounds[2]-args.gap/2)
+        expected = k.unary_union([main, shift])
+        x0,y0,x1,y1 = expected.bounds
+        expected = k.affinity.translate(expected, -(x0+x1)/2, -(y0+y1)/2)
+        factor = min(1, args.max_width/(x1-x0))
+        expected = k.affinity.scale(expected, factor, factor, origin=(0,0))
+        expected = k.affinity.rotate(expected, args.rotate, origin=(0,0))
+        expected = k.affinity.translate(expected, args.x, args.y)
+        expected = k.affinity.scale(expected, -1, 1, origin=(0,0))
+        self.assertLess(k.make_legend(args).symmetric_difference(expected).area, 1e-9)
+
+    def test_independent_shift_geometry(self):
+        def shapes(*options):
+            args = k.parser().parse_args(["--legend", "I", "--shift-legend", "I",
+                                          "-o", "dummy.3mf", *options])
+            geom = k.make_legend(args)
+            # Installed left is positive X in the face-down mesh.
+            return sorted(geom.geoms, key=lambda g: g.bounds[0])
+
+        def dimensions(shape):
+            x0, y0, x1, y1 = shape.bounds
+            return ((x0+x1)/2, (y0+y1)/2, x1-x0, y1-y0)
+
+        primary, shift = shapes("--y", "2", "--shift-y", "4", "--gap", "1.5")
+        self.assertAlmostEqual(dimensions(primary)[1], 2)
+        self.assertAlmostEqual(dimensions(shift)[1], 4)
+        self.assertAlmostEqual(shift.bounds[0] - primary.bounds[2], 1.5)
+        primary, shift = shapes("--x", "2.5", "--shift-x", "-2.5", "--y", "2",
+                                "--shift-y", "4", "--shift-height", "2", "--shift-rotate", "90")
+        self.assertAlmostEqual(dimensions(primary)[0], -2.5)
+        self.assertAlmostEqual(dimensions(shift)[0], 2.5)
+        self.assertAlmostEqual(dimensions(primary)[3], 3.5)
+        self.assertAlmostEqual(dimensions(shift)[2], 2)
+        primary, shift = shapes("--x", "2", "--shift-x", "-2", "--max-width", "4.5")
+        self.assertAlmostEqual(dimensions(primary)[0], -2)
+        self.assertAlmostEqual(dimensions(shift)[0], 2)
+        self.assertLessEqual(shift.bounds[2] - primary.bounds[0], 4.5 + 1e-8)
+        with self.assertRaisesRegex(ValueError, "cannot fit"):
+            shapes("--x", "3", "--shift-x", "-3", "--max-width", "5")
+
+    def test_independent_pair_printable_modes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for mode in ("standard", "led"):
+                parts, _ = self.run_generator(tmp, mode, ["--mode", mode, "--legend", "7",
+                    "--shift-legend", "&", "--y", "2", "--shift-y", "3.5",
+                    "--shift-height", "2.8", "--gap", "1.5", "--max-width", "10.5"])
+                legend = parts["Legend - flush inlay"][0]
+                if mode == "led":
+                    mask = next(v[0] for n, v in parts.items() if n.startswith("Black optical mask"))
+                    self.assertLess(k.projection(mask).intersection(k.projection(legend)).area, 1e-7)
+            with self.assertRaisesRegex(ValueError, "require --shift-legend"):
+                self.run_generator(tmp, "invalid", ["--legend", "A", "--shift-y", "4"])
+
+    def test_legend_expand_geometry(self):
+        def shape(*options):
+            args = k.parser().parse_args(["--legend", "O", "--x", "1", "--y", "2",
+                                          "-o", "dummy.3mf", *options])
+            return k.make_legend(args)
+
+        original = shape()
+        self.assertTrue(original.equals_exact(shape("--legend-expand", "0"), 0.0))
+        expanded = shape("--legend-expand", "0.05")
+        self.assertTrue(expanded.covers(original))
+        self.assertGreater(expanded.area, original.area)
+        self.assertEqual(len(expanded.interiors), 1)
+        for i, before, after in zip(range(4), original.bounds, expanded.bounds):
+            self.assertAlmostEqual(after - before, -0.05 if i < 2 else 0.05, delta=0.0005)
+        bounded = shape("--max-width", "2.0", "--legend-expand", "0.1")
+        self.assertLessEqual(bounded.bounds[2] - bounded.bounds[0], 2.0001)
+
+        # The paired-legend and independent-position branches also thicken both outlines.
+        for pair_opts in ([], ["--shift-y", "3.5"]):
+            pair = shape("--shift-legend", "I", *pair_opts)
+            thick_pair = shape("--shift-legend", "I", "--legend-expand", "0.05", *pair_opts)
+            self.assertTrue(thick_pair.covers(pair))
+            self.assertEqual(len(thick_pair.geoms), len(pair.geoms))
+        for value in ("-0.05", "nan", "inf"):
+            with self.assertRaisesRegex(ValueError, "finite nonnegative"):
+                shape("--legend-expand", value)
+        with self.assertRaisesRegex(ValueError, "twice"):
+            shape("--max-width", "0.1", "--legend-expand", "0.05")
+
+    def test_legend_expand_svg(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            svg = Path(tmp)/"symbol.svg"
+            svg.write_text('<svg xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M0 0H10V10H0Z M3 3H7V7H3Z"/></svg>')
+            args = k.parser().parse_args(["--svg", str(svg), "--height", "4", "--legend-expand", "0.05", "-o", "dummy.3mf"])
+            geom = k.make_legend(args)
+            self.assertAlmostEqual(geom.bounds[2] - geom.bounds[0], 4.1)
+            self.assertEqual(len(geom.interiors), 1)
+            hole = k.Polygon(geom.interiors[0])
+            self.assertAlmostEqual(hole.bounds[2] - hole.bounds[0], 1.5)
+
+    def test_legend_expand_printable_modes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for mode in ("standard", "led"):
+                with self.subTest(mode=mode):
+                    args = ["--mode", mode, "--legend", "A", "--y", "2"]
+                    base, _ = self.run_generator(tmp, mode+"-base", args)
+                    thick, _ = self.run_generator(tmp, mode+"-thick", args+["--legend-expand", "0.05"])
+                    old = base["Legend - flush inlay"][0]
+                    new = thick["Legend - flush inlay"][0]
+                    self.assertGreater(new.volume, old.volume)
+                    body_old = base["Body - legend pocket"][0]
+                    body_new = thick["Body - legend pocket"][0]
+                    self.assertAlmostEqual(old.volume+body_old.volume, new.volume+body_new.volume, delta=0.002)
+                    if mode == "led":
+                        mask = next(v[0] for n, v in thick.items() if n.startswith("Black optical mask"))
+                        self.assertLess(k.projection(mask).intersection(k.projection(new)).area, 1e-7)
 
     def test_original_stl_and_pair(self):
         with tempfile.TemporaryDirectory() as tmp:

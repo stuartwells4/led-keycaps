@@ -136,6 +136,12 @@
           "type": "number",
           "minimum": 0
         },
+        "legend_expand": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0.0,
+          "description": "Outward offset per edge of the final legend outline (mm), applied after sizing; zero preserves the original outline."
+        },
         "shift_x": {
           "type": [
             "number",
@@ -355,6 +361,12 @@
         "mask_margin": {
           "type": "number",
           "minimum": 0
+        },
+        "legend_expand": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0.0,
+          "description": "Outward offset per edge of the final legend outline (mm), applied after sizing; zero preserves the original outline."
         },
         "shift_x": {
           "type": [
