@@ -233,7 +233,7 @@ def center_shape(geom):
     return affinity.translate(geom, -(x0 + x1) / 2, -(y0 + y1) / 2)
 
 
-def independent_pair(geom, args):
+def independent_pair(geom, args, fit_width):
     """Position two glyphs independently; explicit centers survive width fitting."""
     primary = center_shape(affinity.rotate(geom, args.rotate, origin=(0, 0)))
     shift = size_shape(text_shape(args.shift_legend, args.font),
@@ -246,15 +246,15 @@ def independent_pair(geom, args):
     # width (including the gap), just as the legacy horizontal pair does.
     # Explicit shift_x selects absolute centers and must not be rescaled.
     scale = 1.0
-    if args.max_width is not None:
+    if fit_width is not None:
         if args.shift_x is None:
-            scale = min(1.0, args.max_width / (pw + sw + args.gap))
+            scale = min(1.0, fit_width / (pw + sw + args.gap))
         else:
             separation = abs(args.x - args.shift_x)
-            require(separation < args.max_width,
-                    "Explicit legend X positions cannot fit within max-width.")
-            scale = min(1.0, args.max_width / max(pw, sw),
-                        (args.max_width - separation) / ((pw + sw) / 2))
+            require(separation < fit_width,
+                    "Explicit legend X positions cannot fit within max-width after reserving legend expansion.")
+            scale = min(1.0, fit_width / max(pw, sw),
+                        (fit_width - separation) / ((pw + sw) / 2))
     primary = affinity.scale(primary, scale, scale, origin=(0, 0))
     shift = affinity.scale(shift, scale, scale, origin=(0, 0))
     if args.shift_x is None:
@@ -267,12 +267,31 @@ def independent_pair(geom, args):
                         affinity.translate(shift, sx, sy)])
 
 
+def finish_legend(geom, expand):
+    """Mirror the installed view and offset the final outline in millimeters."""
+    geom = valid_poly(affinity.scale(geom, -1, 1, origin=(0, 0)))
+    if expand:
+        # Buffer the final, sized geometry rather than the unscaled font/SVG.
+        # Both the figure and its black optical-mask opening use this outline.
+        geom = valid_poly(geom.buffer(expand, quad_segs=8))
+    return geom
+
+
 def make_legend(args):
+    expand = getattr(args, "legend_expand", 0.0)
+    require(math.isfinite(expand) and expand >= 0,
+            "Legend expansion must be a finite nonnegative number.")
+    fit_width = args.max_width
+    if expand and fit_width is not None:
+        # Reserve room for the final physical offset instead of scaling it away.
+        fit_width -= 2 * expand
+        require(fit_width > 0, "Max-width must exceed twice the legend expansion.")
+
     geom = svg_shape(args.svg) if args.svg else text_shape(args.legend, args.font)
     geom = size_shape(geom, args.height)
     if args.shift_legend and any(getattr(args, name, None) is not None for name in SHIFT_FIELDS):
-        geom = independent_pair(geom, args)
-        return valid_poly(affinity.scale(geom, -1, 1, origin=(0, 0)))
+        geom = independent_pair(geom, args, fit_width)
+        return finish_legend(geom, expand)
     if args.shift_legend:
         shift = size_shape(text_shape(args.shift_legend, args.font), args.height)
         shift = affinity.translate(shift, xoff=-shift.bounds[2] - args.gap/2)
@@ -280,15 +299,14 @@ def make_legend(args):
         geom = unary_union([shift, geom])
     x0, y0, x1, y1 = geom.bounds
     geom = affinity.translate(geom, -(x0+x1)/2, -(y0+y1)/2)
-    if args.max_width and (geom.bounds[2] - geom.bounds[0]) > args.max_width:
-        k = args.max_width / (geom.bounds[2] - geom.bounds[0])
+    if fit_width and (geom.bounds[2] - geom.bounds[0]) > fit_width:
+        k = fit_width / (geom.bounds[2] - geom.bounds[0])
         geom = affinity.scale(geom, k, k, origin=(0, 0))
     geom = affinity.rotate(geom, args.rotate, origin=(0, 0))
     # User-facing coordinates are installed orientation. Face-down mesh keeps
     # north +Y; viewing the cap after turning about Y reverses X.
     geom = affinity.translate(geom, args.x, args.y)
-    geom = affinity.scale(geom, -1, 1, origin=(0, 0))
-    return valid_poly(geom)
+    return finish_legend(geom, expand)
 
 
 def mesh_check(mesh, name):
@@ -581,7 +599,7 @@ def generate(args):
                 np.allclose(mask.bounds[:, 2], [0.4, 0.6], atol=1e-5),
                 "LED template must use the revised 0.4-0.6 mm mask and 0.6-1.8 mm spreading layer.")
         require(projection(spread).covers(geom.buffer(args.mask_margin)),
-                "Legend plus mask clearance exceeds the clear spreading region. Reduce height/width or move it inward.")
+                "Legend plus mask clearance exceeds the clear spreading region. Reduce height/width/legend expansion or move it inward.")
         depth = args.depth if args.depth is not None else 0.8
         require(depth >= 0.65, "LED legend depth must reach beyond the 0.6 mm spreading-layer start.")
         if args.no_mask:
@@ -629,7 +647,9 @@ def parser():
     p0.add_argument("--shift-height", type=float, help="Shift outline height (mm) before width fitting; defaults to --height.")
     p0.add_argument("--shift-rotate", type=float, help="Shift rotation in installed view (degrees CCW); defaults to --rotate.")
     p0.add_argument("--font", type=Path, default=HOME / "fonts" / "DejaVuSans-Bold.ttf")
-    p0.add_argument("--height", type=float, default=3.5, help="Visible legend height (mm).")
+    p0.add_argument("--height", type=float, default=3.5, help="Nominal legend height before expansion (mm).")
+    p0.add_argument("--legend-expand", type=float, default=0.0,
+                    help="Outward offset of the final legend outline per edge (mm); thickens strokes.")
     p0.add_argument("--max-width", type=float, help="Uniformly shrink group if wider than this many mm.")
     p0.add_argument("--gap", type=float, default=0.8, help="Horizontal gap for paired legends (mm).")
     p0.add_argument("--x", type=float, default=0.0, help="Installed-face horizontal offset (mm).")

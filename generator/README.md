@@ -7,13 +7,8 @@ A command-line Python tool for making printable, multicolor XDA keycaps from the
 Python 3.11–3.13 is recommended (tested with 3.12). On macOS or Linux, from this directory:
 
 ```bash
-deactivate
-
-python3.12 -m venv .venv312
-source .venv312/bin/activate
-
-python --version
-python -m pip install --upgrade pip
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
 python keycap.py --help
 ```
@@ -80,7 +75,8 @@ A custom STL uses its own actual size and stem, not the dimensions from `--size`
 | `--shift-legend TEXT` | Second text to the installed-view left of the main text, for example `& 7` |
 | `--font PATH` | Custom TTF or OTF font |
 | `--svg PATH` | Filled outline paths instead of text |
-| `--height MM` | Actual outline height (default 3.5 mm) |
+| `--height MM` | Nominal outline height before expansion (default 3.5 mm) |
+| `--legend-expand MM` | Outward offset of the final outline per edge (default 0.0 mm) |
 | `--max-width MM` | Automatically shrink both dimensions to fit a maximum width |
 | `--x MM`, `--y MM` | Installed-view placement; default (0, 3), north positive |
 | `--rotate DEGREES` | Counterclockwise rotation in installed view |
@@ -94,6 +90,56 @@ A custom STL uses its own actual size and stem, not the dimensions from `--size`
 | `--force` | Explicitly replace an existing output file |
 
 The tool mirrors X automatically for the face-down print orientation (north remains +Y), so letters read correctly when the cap is installed. It honors interior holes in letters such as A, O, 8, and &. Paired legends are horizontal by default. The text renderer handles basic glyph placement and advances, not complex-script shaping or kerning.
+
+### Legend stroke thickness (build-plate compensation)
+
+Face-down keycaps form their visible legends on the first printed layer.
+A smoother Engineering Plate can make legend edges appear sharper or thinner
+than a textured PEI plate. First-layer extrusion spread, surface texture,
+filament flow and plate calibration also affect the result. A change of build
+plate does not necessarily change the actual dimensions of the legend.
+
+Use `--legend-expand` to thicken the modeled legend strokes without scaling the
+entire character or changing the keycap, stem or printer profile. For example:
+
+```bash
+python keycap.py --mode led --legend A --height 3.5 \
+  --legend-expand 0.05 -o A-thicker.3mf
+```
+
+This applies a nonnegative outward offset, in millimeters per edge, to the
+final two-dimensional legend footprint after sizing and placement. A straight
+stroke grows by approximately twice the offset. The default is zero, preserving
+the previous geometry.
+
+| Expansion per edge | Approximate added stroke width |
+| --- | --- |
+| 0.0 mm | 0.0 mm (unchanged) |
+| 0.025 mm | 0.05 mm |
+| 0.05 mm | 0.10 mm |
+| 0.075 mm | 0.15 mm |
+| 0.10 mm | 0.20 mm |
+
+The same offset applies to text, Unicode, paired legends and SVGs, in standard
+and LED modes. Both the legend pocket and inlay use the expanded outline, and
+LED optical-mask openings are recalculated from it. The existing optical
+clearance and surface validation still apply. The inlay depth, Y-shaped guide,
+light-spreading layer, layer 30 optimization, stem and opaque corners are
+unchanged.
+
+The `--max-width` fitting step reserves twice the expansion before fitting the
+nominal shape, so the offset is not scaled away. As before, ordinary text
+pairs are width-fitted before group rotation; independently positioned pairs
+are fitted in their installed orientation. The final legend height can grow
+by twice the offset. The nominal `--gap` may shrink by up to twice the offset.
+
+Start with 0.025–0.05 mm when printing with a 0.2 mm nozzle and 0.1 mm layers.
+Test the same keys on the intended plate after calibrating first-layer flow and
+confirming the correct plate profile. Compare legibility and illumination with
+LEDs off and on. Too much expansion can close the holes in A, O and 8, merge
+nearby characters, increase exposed transparent area, or cause the legend to
+exceed its printable or optical region. Reduce the offset or adjust the legend
+placement if the geometry checks reject a key.
 
 ### Independent shift legends
 

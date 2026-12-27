@@ -1,16 +1,3 @@
-#!/usr/bin/env python3
-# Copyright (c) 2026 Stuart Wells
-# SPDX-License-Identifier: MIT
-
-"""
-JSON-driven keyboard layout generator for custom 3D-printable keycaps.
-
-Supports standard multicolor and LED shine-through keycaps,
-configurable legends, and complete keyboard layout generation.
-
-Project: https://github.com/stuartwells4/led-keycaps
-"""
-
 """Layout parser/planner tests; geometry smoke test runs when available."""
 from __future__ import annotations
 
@@ -51,7 +38,8 @@ class FakeEngine:
         p = argparse.ArgumentParser()
         for field in ("mode", "size", "legend", "shift-legend", "svg", "font",
                       "template", "stl", "output", "height", "max-width", "gap",
-                      "x", "y", "rotate", "depth", "mask-margin"):
+                      "x", "y", "rotate", "depth", "mask-margin",
+                      "shift-x", "shift-y", "shift-height", "shift-rotate", "legend-expand"):
             p.add_argument("--" + field)
         for field in ("no-mask", "force", "flip-stl"):
             p.add_argument("--" + field, action="store_true")
@@ -82,6 +70,79 @@ class LayoutTests(unittest.TestCase):
             self.assertEqual(j.options["shift_legend"], "&")
             self.assertIn("--shift-legend=&", j.argv)
             self.assertFalse((Path(tmp) / "generated").exists())
+
+    def test_independent_shift_options_and_inheritance(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = sample([
+                {"id": "a", "legend": "7", "shift_legend": "&", "shift_y": 4,
+                 "shift_x": -2.5, "shift_rotate": 10},
+                {"id": "b", "legend": "8", "shift_legend": "*", "shift_height": None},
+                {"id": "c", "legend": "A"}],
+                {"shift_y": 3.5, "shift_height": 2.8, "y": 2.0})
+            jobs = gl.plan(gl.load_layout(write_layout(tmp, data)), tmp)
+            self.assertIn("--shift-y=4", jobs[0].argv)
+            self.assertIn("--shift-x=-2.5", jobs[0].argv)
+            self.assertIn("--shift-rotate=10", jobs[0].argv)
+            self.assertIn("--shift-height=2.8", jobs[0].argv)
+            self.assertIn("--shift-y=3.5", jobs[1].argv)
+            self.assertNotIn("--shift-height=2.8", jobs[1].argv)
+            self.assertFalse(any(a.startswith("--shift-") for a in jobs[2].argv))
+            self.assertEqual(gl.manifest_row(jobs[0], "generated")["shift_x"], -2.5)
+            with redirect_stdout(io.StringIO()):
+                engine = FakeEngine()
+                results = gl.run_jobs(jobs, engine)
+            self.assertTrue(all(r["status"] == "generated" for r in results))
+            self.assertEqual(engine.calls[0].shift_y, "4")
+            self.assertIsNone(engine.calls[2].shift_y)
+
+    def test_legend_expansion_inheritance_and_dispatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "symbol.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0H1V1H0Z"/></svg>')
+            data = sample([
+                {"id": "a", "legend": "A"},
+                {"id": "b", "legend": "7", "shift_legend": "&", "legend_expand": 0.0},
+                {"id": "c", "svg": "symbol.svg", "legend_expand": 0.075},
+            ], {"legend_expand": 0.05})
+            jobs = gl.plan(gl.load_layout(write_layout(root, data)), root / "out")
+            self.assertEqual([j.options["legend_expand"] for j in jobs], [0.05, 0.0, 0.075])
+            self.assertIn("--legend-expand=0.05", jobs[0].argv)
+            self.assertIn("--legend-expand=0.0", jobs[1].argv)
+            self.assertIn("--legend-expand=0.075", jobs[2].argv)
+            self.assertEqual(gl.manifest_row(jobs[0], "generated")["legend_expand"], 0.05)
+            with redirect_stdout(io.StringIO()):
+                engine = FakeEngine(fail="never")
+                results = gl.run_jobs(jobs, engine)
+            self.assertTrue(all(r["status"] == "generated" for r in results))
+            self.assertEqual([a.legend_expand for a in engine.calls], ["0.05", "0.0", "0.075"])
+
+    def test_invalid_legend_expansion(self):
+        for value in (-0.1, True, None, "0.05", float("inf"), float("nan")):
+            with self.subTest(value=value), tempfile.TemporaryDirectory() as tmp:
+                data = sample([{"id": "a", "legend": "A", "legend_expand": value}])
+                with self.assertRaisesRegex(gl.LayoutError, "legend_expand"):
+                    gl.load_layout(write_layout(tmp, data))
+        with tempfile.TemporaryDirectory() as tmp:
+            data = sample([{"id": "a", "legend": "A", "max_width": 0.1}],
+                          {"legend_expand": 0.05})
+            with self.assertRaisesRegex(gl.LayoutError, "max_width must exceed"):
+                gl.plan(gl.load_layout(write_layout(tmp, data)), tmp)
+
+    def test_invalid_shift_options(self):
+        for fields, error in [
+            ({"shift_height": 0}, "positive"),
+            ({"shift_y": True}, "finite number"),
+            ({"shift_x": float("inf")}, "finite number"),
+            ({"shift_rotate": "90"}, "finite number"),
+        ]:
+            with self.subTest(fields=fields), tempfile.TemporaryDirectory() as tmp:
+                data = sample([{"id": "a", "legend": "7", "shift_legend": "&", **fields}])
+                with self.assertRaisesRegex(gl.LayoutError, error):
+                    gl.load_layout(write_layout(tmp, data))
+        with tempfile.TemporaryDirectory() as tmp:
+            data = sample([{"id": "a", "legend": "A", "shift_y": 4}])
+            with self.assertRaisesRegex(gl.LayoutError, "require shift_legend"):
+                gl.load_layout(write_layout(tmp, data))
 
     def test_override_mode_and_mask_and_symbol_escaping(self):
         layout = gl.load_layout(EXAMPLE)
