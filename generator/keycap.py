@@ -183,10 +183,12 @@ def text_shape(text, font_path):
 
 
 def svg_shape(path):
-    """Accept filled, untransformed SVG paths (export outlined shapes first)."""
+    """Accept filled SVG paths, ignoring inert class names without stylesheets."""
     from svgpathtools import parse_path
     root = ET.parse(str(path), ET.XMLParser(resolve_entities=False, no_network=True)).getroot()
     require(ET.QName(root).localname == "svg", "Expected an SVG file.")
+    require(not root.getroottree().xpath("//processing-instruction('xml-stylesheet')"),
+            "Flatten external SVG stylesheets before export.")
     pieces = []
     for e in root.iter():
         if not isinstance(e.tag, str):
@@ -195,7 +197,9 @@ def svg_shape(path):
         if kind in ("title", "desc", "metadata"):
             continue
         require(kind in ("svg", "g", "path"), f"Unsupported SVG element {kind!r}; convert it to a filled path.")
-        require(not e.get("transform") and not e.get("style") and not e.get("class"),
+        # Bootstrap Icons include class names but specify their filled paths inline.
+        # A class name alone has no effect without a stylesheet.
+        require(not e.get("transform") and not e.get("style"),
                 "Flatten SVG transforms and CSS styles before export.")
         require(e.get("stroke", "none") == "none", "Convert SVG strokes to filled paths.")
         require(e.get("fill", "black") != "none", "SVG must use filled paths.")
@@ -206,11 +210,15 @@ def svg_shape(path):
         parsed = parse_path(e.get("d", ""))
         rings = []
         for sub in parsed.continuous_subpaths():
-            require(sub.isclosed(), "SVG paths must be closed.")
             ring = []
             for seg in sub:
                 n = 1 if type(seg).__name__ == "Line" else 32
                 ring.extend((seg.point(k/n).real, -seg.point(k/n).imag) for k in range(n))
+            # SVG fill implicitly closes open subpaths. Preserve the final endpoint
+            # before filled_contours connects it back to the first point.
+            if len(sub) and not sub.isclosed():
+                end = sub[-1].end
+                ring.append((end.real, -end.imag))
             rings.append(ring)
         pieces.append(filled_contours(rings, e.get("fill-rule") == "evenodd"))
     return valid_poly(unary_union(pieces))
@@ -306,7 +314,12 @@ def make_legend(args):
     # User-facing coordinates are installed orientation. Face-down mesh keeps
     # north +Y; viewing the cap after turning about Y reverses X.
     geom = affinity.translate(geom, args.x, args.y)
-    return finish_legend(geom, expand)
+    geom = finish_legend(geom, expand)
+    if args.svg:
+        # Discard coincident/nearly coincident vertices before earcut extrusion.
+        # This is in physical millimeters, far below printable detail.
+        geom = valid_poly(geom.simplify(1e-6, preserve_topology=True))
+    return geom
 
 
 def mesh_check(mesh, name):

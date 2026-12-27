@@ -210,6 +210,26 @@ class GeneratorTests(unittest.TestCase):
                 ["--mode","led","--legend","O","--no-mask"])
             self.assertFalse(any(n.startswith("Black optical") for n in parts))
 
+    def test_bootstrap_svg_import(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            # Filled paths close implicitly under SVG fill rules, even without Z.
+            svg = Path(tmp) / "implicit.svg"
+            svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" class="bi bi-test" fill="currentColor"><path d="M0 0H10V10H0"/></svg>')
+            self.assertAlmostEqual(k.svg_shape(svg).area, 100.0)
+            svg.write_text('<?xml-stylesheet href="external.css" type="text/css"?><svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0H10V10H0Z"/></svg>')
+            with self.assertRaisesRegex(ValueError, "stylesheets"):
+                k.svg_shape(svg)
+        # Exercise the actual downloaded icons. Some contain extremely close
+        # vertices that otherwise produce non-watertight earcut meshes.
+        for svg in sorted((k.HOME / "svg").glob("*.svg")):
+            with self.subTest(svg=svg.name):
+                args = k.parser().parse_args(["--svg", str(svg), "--height", "5",
+                    "--max-width", "8.5", "-o", "dummy.3mf"])
+                geom = k.make_legend(args)
+                self.assertTrue(geom.is_valid)
+                mesh = k.prism(geom, 0.0, 0.8)
+                self.assertTrue(mesh.is_watertight)
+
     def test_svg_and_validation(self):
         with tempfile.TemporaryDirectory() as tmp:
             svg = Path(tmp)/"symbol.svg"

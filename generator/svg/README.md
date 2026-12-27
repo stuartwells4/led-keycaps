@@ -6,12 +6,12 @@ The icons can be used to generate custom standard multicolor or LED shine-throug
 
 ## Usage
 
-The Python keycap generator accepts SVG files as legend geometry. For example, assuming the icons are stored in `generator/legends/`:
+The Python keycap generator accepts SVG files as legend geometry. For example, assuming the icons are stored in `generator/svg/`:
 
 ```bash
 cd generator
 python keycap.py --mode standard --size 1U \
-  --svg legends/volume-mute.svg --height 4.0 --y 0.0 \
+  --svg svg/volume-mute.svg --height 4.0 --y 0.0 \
   -o volume-mute.3mf
 ```
 
@@ -20,7 +20,7 @@ SVG legends can also be referenced in a keyboard layout JSON file. Paths are rel
 ```json
 {
   "id": "L-r1-c7",
-  "svg": "../legends/volume-mute.svg",
+  "svg": "../svg/volume-mute.svg",
   "mode": "standard",
   "size": "1U",
   "height": 4.0,
@@ -29,7 +29,7 @@ SVG legends can also be referenced in a keyboard layout JSON file. Paths are rel
 }
 ```
 
-Use SVGs with filled, closed paths rather than stroke-only geometry. Convert strokes to paths and flatten transforms when necessary. Inspect the generated keycap and slicer preview to verify that fine details are printable with the selected nozzle.
+Use SVGs with filled paths rather than stroke-only geometry. The bundled Bootstrap icons work directly, including their class attributes and implicitly closed filled outlines. Convert strokes to paths and flatten transforms when necessary. Inspect the generated keycap and slicer preview to verify that fine details are printable with the selected nozzle.
 
 ## Source and License
 

@@ -64,6 +64,11 @@ class LayoutTests(unittest.TestCase):
             self.assertEqual(len(jobs), 76)
             self.assertEqual(sum(j.options["mode"] == "led" for j in jobs), 48)
             self.assertEqual(len({j.output.name for j in jobs}), 76)
+            icons = [j for j in jobs if j.options.get("svg")]
+            self.assertEqual(len(icons), 19)
+            self.assertTrue(all(j.options["x"] == 0 and j.options["y"] == 0 for j in icons))
+            mute = next(j for j in icons if j.key.id == "L-r1-c7")
+            self.assertEqual(mute.options["svg"].name, "volume-mute.svg")
             self.assertEqual(len(gl.plan(layout, tmp, sections=["left-thumb"])), 6)
             j = gl.plan(layout, tmp, only=["R-r1-c3"])[0]
             self.assertEqual(j.options["legend"], "7")
