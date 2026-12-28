@@ -93,7 +93,7 @@ Always inspect the generated 3MF in Bambu Studio and test-print a sample before 
 
 ## Project Status
 
-The project is preparing for its v1.0.0 release. See the [release validation checklist](docs/release-checklist.md) for remaining physical tests and release criteria, and the [changelog](CHANGELOG.md) for development changes.
+The project has made a v1.0.0 release. 
 
 The reference optical architecture and blank keycap models have been established. Current development focuses on automated keycap generation, usability, and continued print validation. The generator has passed geometric regression tests across the five supported size and orientation variants; slicer behavior, physical fit, and illumination should still be verified for newly generated keys.
 
