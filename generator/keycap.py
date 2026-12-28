@@ -660,7 +660,7 @@ def parser():
     p0.add_argument("--size", choices=SIZES, default="1U")
     p0.add_argument("--profile", choices=PROFILES, default=DEFAULT_PROFILE,
                     help="Select the bundled keycap profile; explicit template or STL paths take precedence.")
-    p0.add_argument("--stl", type=Path, help="Standard blank STL (mm); XDA defaults to bundled STL, Ultra Low to the template body.")
+    p0.add_argument("--stl", type=Path, help="Standard blank STL (mm); legacy XDA defaults to bundled STL, other sizes/profiles to the template body.")
     p0.add_argument("--template", type=Path, help="Single-key Bambu 3MF template; also supplies printer settings.")
     p0.add_argument("--flip-stl", action="store_true", help="Rotate an upside-up standard STL 180 degrees about Y first.")
     legend = p0.add_mutually_exclusive_group(required=True)

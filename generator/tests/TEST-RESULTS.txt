@@ -1,12 +1,13 @@
 Verification snapshot — 2026-12-28
-Generator 1.0.0-rc.1
+Generator 1.1.0-rc.1
 Python 3.12.16, Linux x86_64
 Runtime packages: requirements-lock.txt; schema test: requirements-test.txt.
-Run from generator/: python -m unittest discover -s tests -v
 
+Geometry test results from python -m unittest discover -s tests -v:
 test_all_sizes_standard_and_led (test_keycap.GeneratorTests.test_all_sizes_standard_and_led) ... ok
 test_bootstrap_svg_import (test_keycap.GeneratorTests.test_bootstrap_svg_import) ... ok
 test_cli_version (test_keycap.GeneratorTests.test_cli_version) ... ok
+test_extended_template_dimensions_and_preserved_sockets (test_keycap.GeneratorTests.test_extended_template_dimensions_and_preserved_sockets) ... ok
 test_holes_and_face_down_mirroring (test_keycap.GeneratorTests.test_holes_and_face_down_mirroring) ... ok
 test_independent_pair_printable_modes (test_keycap.GeneratorTests.test_independent_pair_printable_modes) ... ok
 test_independent_shift_geometry (test_keycap.GeneratorTests.test_independent_shift_geometry) ... ok
@@ -17,29 +18,19 @@ test_legend_expand_svg (test_keycap.GeneratorTests.test_legend_expand_svg) ... o
 test_original_stl_and_pair (test_keycap.GeneratorTests.test_original_stl_and_pair) ... ok
 test_svg_and_validation (test_keycap.GeneratorTests.test_svg_and_validation) ... ok
 test_ultra_low_all_sizes_and_modes (test_keycap.GeneratorTests.test_ultra_low_all_sizes_and_modes) ... ok
-test_bundled_layout_json_schema (test_layout.LayoutTests.test_bundled_layout_json_schema) ... ok
-test_cli_version (test_layout.LayoutTests.test_cli_version) ... ok
-test_collision_and_force (test_layout.LayoutTests.test_collision_and_force) ... ok
-test_defaults_relative_paths_and_disabled_position (test_layout.LayoutTests.test_defaults_relative_paths_and_disabled_position) ... ok
-test_dispatch_stop_continue_and_manifest (test_layout.LayoutTests.test_dispatch_stop_continue_and_manifest) ... ok
-test_dry_run_no_writes (test_layout.LayoutTests.test_dry_run_no_writes) ... ok
-test_ergodox_counts_default_modes_and_selection (test_layout.LayoutTests.test_ergodox_counts_default_modes_and_selection) ... ok
-test_independent_shift_options_and_inheritance (test_layout.LayoutTests.test_independent_shift_options_and_inheritance) ... ok
-test_invalid_config_and_selection (test_layout.LayoutTests.test_invalid_config_and_selection) ... ok
-test_invalid_legend_expansion (test_layout.LayoutTests.test_invalid_legend_expansion) ... ok
-test_invalid_shift_options (test_layout.LayoutTests.test_invalid_shift_options) ... ok
-test_legend_expansion_inheritance_and_dispatch (test_layout.LayoutTests.test_legend_expansion_inheritance_and_dispatch) ... ok
-test_override_mode_and_mask_and_symbol_escaping (test_layout.LayoutTests.test_override_mode_and_mask_and_symbol_escaping) ... ok
-test_real_engine_smoke (test_layout.LayoutTests.test_real_engine_smoke) ... ok
-test_ultra_low_numpad_and_profile_overrides (test_layout.LayoutTests.test_ultra_low_numpad_and_profile_overrides) ... ok
 
-----------------------------------------------------------------------
-Ran 28 tests in 44.449s
+14 geometry tests passed. The initial combined run lacked two unchanged layout fixtures in the local test checkout. After restoring the exact main-branch fixture files, all 16 layout tests passed separately (see ../layouts/TEST-RESULTS.txt).
+
+Total: 30 tests passed across the geometry and corrected layout runs.
+All 16 new blank templates passed protected socket region and optical geometry verification. Additional unmasked 2.75U XDA and 2.75U-wide XDA Ultra Low CLI smoke tests passed. Physical print, fit, and illumination have not been tested.
+
+Follow-up: standalone standard STL verification
+Run from generator/: PYTHONPATH=tests python -m unittest -v test_keycap.GeneratorTests.test_standard_blank_stls test_keycap.GeneratorTests.test_new_stl_as_generator_input
+
+test_standard_blank_stls (test_keycap.GeneratorTests.test_standard_blank_stls) ... ok
+test_new_stl_as_generator_input (test_keycap.GeneratorTests.test_new_stl_as_generator_input) ... ok
+
+Ran 2 tests in 68.783s
 OK
 
-Additional checks:
-- Both version flags and all four CI layout dry runs passed.
-- Generated an unmasked Ultra Low 2U-wide zero; manifest reports 1.0.0-rc.1.
-
-Mesh generation and regression checks only. Does not establish slicer behavior,
-physical fit, illumination, or durability. Rerun after changes.
+All 26 standard blank STLs validated as closed, single-body, face-down models matching the source dimensions and volume. Six long Ultra Low STLs required collapsed-facet cleanup at float32 STL precision; Boolean symmetric differences remained below 0.002 mm³. All 21 new Git blobs matched the validated local files. Two explicit STL-to-3MF generation smoke tests passed. 32 tests passed across the prior geometry/layout runs and this follow-up. No physical print verification.

@@ -18,7 +18,7 @@ python keycap.py --help
 
 The pinned `requirements-lock.txt` records the runtime versions used in release-candidate testing. Install it for a repeatable dependency environment. The range-based `requirements.txt` remains available for development and dependency upgrades. Pinning versions does not guarantee identical geometry across different platforms; consult CI results and inspect printed outputs.
 
-Both commands report their shared version from `version.py`. The layout manifest includes a `generator_version` field in addition to its existing schema version. Until v1.0.0 is published, the software uses a release-candidate version.
+Both commands report their shared version from `version.py`. The layout manifest includes a `generator_version` field in addition to its existing schema version. The software tracks the released version or current release candidate.
 
 The default font is DejaVu Sans Bold, included under its own font license. The project uses native mesh Boolean libraries through Python.
 
@@ -35,7 +35,7 @@ python keycap.py --mode standard --legend 7 --shift-legend '&' -o 7-and.3mf
 
 The STL should be a watertight, blank keycap in millimeters, face down, north at +Y. The tool centers X/Y and moves the lowest point to Z=0. If the STL is face up instead, use `--flip-stl` to turn it 180° about Y. The script checks that a broad roof lies near the bed; unusual keycap profiles may require custom handling. The source STL is never changed.
 
-For the default XDA profile, if no STL is supplied, the corresponding included standard blank is used. These are opaque body-only STL exports of the latest optical blank bodies. An original 1.5U STL from the project is also included at `templates/standard/original-1.5U-wide.stl`.
+For legacy XDA sizes (1U, 1.5U and 2U), if no STL is supplied, the corresponding included standard blank is used. For new extended sizes and Ultra Low, the body of the selected 3MF template is used instead. Standalone single-material STL blanks are also available for **all 13 size/orientation configurations in each profile**: [XDA](templates/standard/) and [XDA Ultra Low](templates/xda-ultra-low/standard/). Each STL is a face-down, body-only mesh with the reference MX socket geometry and no optical structures or legends. Import it directly into a slicer (millimeters) or supply it explicitly with `--stl`. The default standard generation path is unchanged. An original 1.5U STL from the project is also included at `templates/standard/original-1.5U-wide.stl`.
 
 ## LED keycaps (3MF template input)
 
@@ -67,10 +67,22 @@ The legend is cut from the original shell and replaced by a separate, non-overla
 | `--size` | Approximate footprint | North edge | Reference design |
 | --- | --- | --- | --- |
 | `1U` | 18 × 18 mm | 18 mm | Matched Moonlander round stem |
+| `1.25U` | 18 × 22.8 mm | Narrow | Extended 1U stem |
+| `1.25U-wide` | 22.8 × 18 mm | Wide | Extended 1U stem |
 | `1.5U` | 18 × 28 mm | Narrow | Moonlander thumb stem |
 | `1.5U-wide` | 28 × 18 mm | Wide | Rotated east-west stem support |
+| `1.75U` | 18 × 32.3 mm | Narrow | Extended 1.5U stem |
+| `1.75U-wide` | 32.3 × 18 mm | Wide | Extended rotated 1.5U stem |
 | `2U` | 18 × 36 mm | Narrow | Thin center support; 1U end stems |
 | `2U-wide` | 36 × 18 mm | Wide | Rotated thin center; 1U end stems |
+| `2.25U` | 18 × 41.8 mm | Narrow | Extended 2U; fixed reference end sockets |
+| `2.25U-wide` | 41.8 × 18 mm | Wide | Extended 2U-wide; fixed reference end sockets |
+| `2.75U` | 18 × 51.3 mm | Narrow | Extended 2U; fixed reference end sockets |
+| `2.75U-wide` | 51.3 × 18 mm | Wide | Extended 2U-wide; fixed reference end sockets |
+
+The new 1.25U, 1.75U, 2.25U and 2.75U sizes use nominal 19.05 mm pitch with the reference 18 mm 1U envelope; legacy dimensions are unchanged. Both orientations and profiles are supported. Only the roof and lengthwise body region extend; the original socket geometry, LED collector, Y-guide and layer settings are retained, and the spreading roof/mask extend toward the ends.
+
+**Experimental:** The 2.25U and 2.75U templates retain the existing 2U end socket spacing, approximately ±12 mm from center. They do not claim verified compatibility with conventional stabilizers; test fit and illumination at both ends before printing a set. The wider light-spreading layer has not been photometrically validated.
 
 A custom STL uses its own actual size and stem, not the dimensions from `--size`. The size option selects the bundled blank and profile template.
 
@@ -78,7 +90,7 @@ A custom STL uses its own actual size and stem, not the dimensions from `--size`
 
 Use `--profile xda-ultra-low` to select the experimental 6.1 mm-tall XDA Ultra Low
 family (61 nominal 0.1 mm print layers, compared with 91 for the 9.1 mm XDA
-reference). All five sizes and orientations in the table above are supported.
+reference). All 13 size and orientation configurations in the table above are supported.
 The default profile remains `xda`, so existing commands and layouts are unchanged.
 
 ```bash
@@ -94,7 +106,7 @@ In standard mode, the included Ultra Low template supplies its opaque body
 directly; optical modifiers are removed, leaving only the body and legend.
 Explicit `--template` and `--stl` inputs still take precedence over bundled paths.
 
-The 1U prototype has been printed successfully. The 1.5U and 2U variants need
+The 1U prototype has been printed successfully. The larger and newly extended variants need
 physical fit, clearance and illumination testing on the intended keyboard.
 
 Generate the 26-key Ultra Low numpad example with:
@@ -251,7 +263,7 @@ python -m unittest discover -s tests -v
 
 [Generator CI](../.github/workflows/generator-ci.yml) runs on pushes to `main`, pull requests, and manual dispatch. Its pinned dependency matrix covers Linux (Python 3.11, 3.12 and 3.13) and macOS (Python 3.12); check the workflow results for platform-specific verification. It also dry-runs the bundled layouts.
 
-Tests cover all five sizes in both XDA and XDA Ultra Low profiles, both standard and LED modes, unmasked output, the original 1.5U STL, text/SVG legends, stroke expansion, independent shift legends, closed mesh volumes, material partition, optical-mask alignment, invalid inputs, and JSON layout planning and generation. Example output files are in `examples/`. Regression tests do not replace physical print validation.
+Tests cover all 13 size/orientation configurations in both XDA and XDA Ultra Low profiles, both standard and LED modes, unmasked output, all 26 standalone blank STLs, explicit STL inputs, the original 1.5U STL, text/SVG legends, stroke expansion, independent shift legends, closed mesh volumes, material partition, optical-mask alignment, invalid inputs, and JSON layout planning and generation. Example output files are in `examples/`. Regression tests do not replace physical print validation.
 
 ## Layout
 
@@ -262,7 +274,10 @@ Tests cover all five sizes in both XDA and XDA Ultra Low profiles, both standard
 - `requirements.txt` and `requirements-lock.txt`: Flexible development and pinned runtime dependencies.
 - `requirements-test.txt`: Optional schema-validation test dependency.
 - `layouts/`: JSON examples, schema, and layout guide.
-- `templates/standard/`: XDA blank body STL models, including one original source.
+- `templates/standard/`: All 13 XDA standard blank STL models, plus one original reference STL.
+- `templates/xda-ultra-low/standard/`: All 13 XDA Ultra Low standard blank STL models.
+- `tools/export_standard_blanks.py`: Reproduce the body-only STL exports while preserving the existing legacy XDA files.
+- `tools/extend_templates.py`: Reproducibly extend reference templates without scaling sockets or the LED collector.
 - `templates/led/`: XDA single-key PETG optical 3MF templates.
 - `templates/xda-ultra-low/led/`: Ultra Low 3MF templates; also supply the body for standard mode.
 - `svg/`: Bootstrap Icons and their license.

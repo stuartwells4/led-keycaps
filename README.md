@@ -12,11 +12,13 @@ I own two mechanical keyboards and have never been fully satisfied with the repl
 
 The Python-based keycap generator creates printable, multicolor 3MF files from blank keycap models using text, Unicode symbols, and SVG legends.
 
-- **Standard keycaps:** Generate opaque, multicolor keycaps from STL models or the bundled Ultra Low body templates, without internal optical components.
+- **Standard keycaps:** Generate opaque, multicolor keycaps from STL models or the bundled extended-size and Ultra Low body templates, without internal optical components.
 - **LED keycaps:** Generate shine-through keycaps using optimized optical 3MF templates, with or without an optical mask.
-- Supports 1U, 1.5U, 1.5U-wide, 2U, and 2U-wide keycaps in the 9.1 mm XDA and experimental 6.1 mm XDA Ultra Low profiles.
+- Supports 1U, 1.25U, 1.5U, 1.75U, 2U, 2.25U and 2.75U (narrow- and wide-north orientations for rectangular keys) in the 9.1 mm XDA and experimental 6.1 mm XDA Ultra Low profiles.
 - Customizable text and SVG legends, stroke expansion, positioning, rotation, and independent shift legends.
 - Flush legends, preserved stem geometry, and Bambu Studio PETG printing profiles.
+
+**Print a plain blank without Python:** Download a standalone, face-down STL from [XDA standard blanks](generator/templates/standard/) or [XDA Ultra Low standard blanks](generator/templates/xda-ultra-low/standard/). All 13 size/orientation configurations are available for each profile. Import the STL into your slicer as a single-material part; it contains no optical components or legend.
 
 **[Get started with the Keycap Generator](generator/README.md)** — installation, dependencies, command-line options, and examples.
 
@@ -93,9 +95,9 @@ Always inspect the generated 3MF in Bambu Studio and test-print a sample before 
 
 ## Project Status
 
-The project has made a v1.0.0 release. 
+The project has released v1.0.0. The v1.1.0 release candidate adds experimental intermediate and longer keycap sizes.
 
-The reference optical architecture and blank keycap models have been established. Current development focuses on automated keycap generation, usability, and continued print validation. The generator has passed geometric regression tests across the five supported size and orientation variants; slicer behavior, physical fit, and illumination should still be verified for newly generated keys.
+The reference optical architecture and blank keycap models have been established. Current development focuses on automated keycap generation, usability, and continued print validation. The generator has passed geometric regression tests across all 13 size and orientation configurations in both profiles; slicer behavior, physical fit, and illumination should still be verified for newly generated keys.
 
 The long-term goal is to achieve commercial-quality shine-through illumination using consumer multi-material FDM printers.
 

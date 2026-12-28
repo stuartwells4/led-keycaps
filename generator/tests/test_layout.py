@@ -13,6 +13,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import generate_layout as gl
+from profiles import EXTENDED_SIZES
 from version import __version__
 
 EXAMPLE = gl.HOME / "layouts" / "ergodox-ez-qwerty.json"
@@ -138,6 +139,21 @@ class LayoutTests(unittest.TestCase):
             mixed["defaults"]["profile"] = "unknown"
             with self.assertRaises(gl.LayoutError):
                 gl.load_layout(write_layout(tmp, mixed))
+
+    def test_extended_sizes_plan_both_modes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for profile in gl.PROFILES:
+                for mode in ("standard", "led"):
+                    layout = gl.load_layout(write_layout(tmp, sample(
+                        [{"id": f"key-{i}", "legend": "A", "size": size}
+                         for i, size in enumerate(EXTENDED_SIZES)],
+                        {"profile": profile, "mode": mode})))
+                    jobs = gl.plan(layout, tmp)
+                    self.assertEqual(len(jobs), 8)
+                    for job in jobs:
+                        self.assertTrue(job.options["template"].is_file())
+                        self.assertIsNone(job.options.get("stl"))
+                        self.assertFalse(any(a.startswith("--stl=") for a in job.argv))
 
     def test_independent_shift_options_and_inheritance(self):
         with tempfile.TemporaryDirectory() as tmp:
