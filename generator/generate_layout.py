@@ -20,20 +20,21 @@ import tempfile
 import os
 from typing import Any
 
+from profiles import DEFAULT_PROFILE, PROFILES, SIZES, default_led_template, default_standard_stl
+
 HOME = Path(__file__).resolve().parent
-SIZES = ("1U", "1.5U", "1.5U-wide", "2U", "2U-wide")
 MODES = ("standard", "led")
 ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$")
 PATH_FIELDS = {"font", "stl", "template", "svg"}
 SHIFT_FIELDS = {"shift_x", "shift_y", "shift_height", "shift_rotate"}
 NUMERIC_FIELDS = {"height", "max_width", "gap", "x", "y", "rotate", "depth", "mask_margin", "legend_expand"} | SHIFT_FIELDS
 BOOL_FIELDS = {"optical_mask", "flip_stl"}
-OPTION_FIELDS = {"mode", "size"} | (PATH_FIELDS - {"svg"}) | NUMERIC_FIELDS | BOOL_FIELDS
+OPTION_FIELDS = {"mode", "size", "profile"} | (PATH_FIELDS - {"svg"}) | NUMERIC_FIELDS | BOOL_FIELDS
 KEY_FIELDS = OPTION_FIELDS | {"id", "legend", "shift_legend", "svg", "enabled"}
 ROOT_FIELDS = {"$schema", "schema_version", "name", "description", "expected_keys", "defaults", "sections"}
 SECTION_FIELDS = {"id", "label", "rows"}
 DEFAULTS: dict[str, Any] = {
-    "mode": "standard", "size": "1U", "optical_mask": True,
+    "mode": "standard", "size": "1U", "profile": DEFAULT_PROFILE, "optical_mask": True,
     "height": 3.5, "gap": 0.8, "x": 0.0, "y": 3.0, "rotate": 0.0,
     "mask_margin": 0.1, "legend_expand": 0.0, "flip_stl": False,
 }
@@ -79,6 +80,8 @@ def validate_options(options, context):
     for name, val in options.items():
         if name == "mode":
             require(val in MODES, f"{context}.mode: choose 'standard' or 'led'.")
+        elif name == "profile":
+            require(val in PROFILES, f"{context}.profile: choose {', '.join(PROFILES)}.")
         elif name == "size":
             require(val in SIZES, f"{context}.size: choose {', '.join(SIZES)}.")
         elif name in PATH_FIELDS:
@@ -184,8 +187,8 @@ def load_layout(path: Path | str) -> Layout:
                     require(not any(options.get(name) is not None for name in SHIFT_FIELDS),
                             f"{kid}: shift positioning and size options require shift_legend.")
                     # Global shift defaults apply only to paired text keys.
-                    for name in SHIFT_FIELDS:
-                        effective.pop(name, None)
+                    for field in SHIFT_FIELDS:
+                        effective.pop(field, None)
                 keys.append(KeySpec(kid, sid, ri, ci, enabled, effective))
     if "expected_keys" in data:
         count = data["expected_keys"]
@@ -200,10 +203,12 @@ def resolve_input(value, base):
     return (p if p.is_absolute() else base / p).resolve()
 
 
-def normalize_options(layout, key, mode_override=None, no_mask=False):
+def normalize_options(layout, key, mode_override=None, no_mask=False, profile_override=None):
     opts = dict(key.options)
     if mode_override is not None:
         opts["mode"] = mode_override
+    if profile_override is not None:
+        opts["profile"] = profile_override
     mode = opts["mode"]
     # Inherited mask defaults apply only to LED caps. A standard cap never
     # receives LED components, even in a mixed LED/standard layout.
@@ -222,12 +227,14 @@ def normalize_options(layout, key, mode_override=None, no_mask=False):
             opts[field] = resolve_input(opts[field], layout.path.parent)
     # Resolve the exact inputs used by the original engine to catch missing
     # models before geometry generation starts.
-    opts["template"] = opts.get("template") or HOME / "templates" / "led" / (opts["size"] + ".3mf")
+    opts["template"] = opts.get("template") or default_led_template(opts["profile"], opts["size"])
     if mode == "standard":
-        opts["stl"] = opts.get("stl") or HOME / "templates" / "standard" / (opts["size"] + ".stl")
+        opts["stl"] = opts.get("stl") or default_standard_stl(opts["profile"], opts["size"])
+        require(not opts["flip_stl"] or opts["stl"] is not None,
+                f"{key.id}: flip_stl requires a standard STL input for this profile.")
     opts["font"] = opts.get("font") or HOME / "fonts" / "DejaVuSans-Bold.ttf"
     require(Path(opts["template"]).suffix.lower() == ".3mf", f"{key.id}: template must be a .3mf file.")
-    if mode == "standard":
+    if mode == "standard" and opts.get("stl") is not None:
         require(Path(opts["stl"]).suffix.lower() == ".stl", f"{key.id}: stl must be a .stl file.")
     for field in ("template", "stl", "svg", "font"):
         if opts.get(field) is not None and not (field == "font" and opts.get("svg")):
@@ -236,9 +243,11 @@ def normalize_options(layout, key, mode_override=None, no_mask=False):
     return opts
 
 
-def plan(layout, output_dir, only=(), sections=(), mode_override=None, no_mask=False, force=False):
+def plan(layout, output_dir, only=(), sections=(), mode_override=None, no_mask=False, force=False,
+         profile_override=None):
     """Validate all selected keys, resolve assets and create a deterministic output plan."""
     require(mode_override is None or mode_override in MODES, "Invalid mode override.")
+    require(profile_override is None or profile_override in PROFILES, "Invalid profile override.")
     by_id = {key.id: key for key in layout.keys}
     for kid in only:
         require(kid in by_id, f"Unknown key id: {kid}.")
@@ -255,10 +264,10 @@ def plan(layout, output_dir, only=(), sections=(), mode_override=None, no_mask=F
     for key in layout.keys:
         if not key.enabled or (only and key.id not in only) or (sections and key.section not in sections):
             continue
-        opts = normalize_options(layout, key, mode_override, no_mask)
+        opts = normalize_options(layout, key, mode_override, no_mask, profile_override)
         output = output_dir / (key.id + ".3mf")
         # Use --flag=value so symbols like '-' and '--' are treated as text.
-        argv = [f"--mode={opts['mode']}", f"--size={opts['size']}",
+        argv = [f"--mode={opts['mode']}", f"--size={opts['size']}", f"--profile={opts['profile']}",
                 f"--template={opts['template']}", f"--output={output}"]
         if opts.get("svg") is not None:
             argv.append(f"--svg={opts['svg']}")
@@ -267,7 +276,8 @@ def plan(layout, output_dir, only=(), sections=(), mode_override=None, no_mask=F
             if opts.get("shift_legend") is not None:
                 argv.append(f"--shift-legend={opts['shift_legend']}")
         if opts["mode"] == "standard":
-            argv.append(f"--stl={opts['stl']}")
+            if opts.get("stl") is not None:
+                argv.append(f"--stl={opts['stl']}")
             if opts["flip_stl"]:
                 argv.append("--flip-stl")
         elif not opts["optical_mask"]:
@@ -303,7 +313,7 @@ def show_plan(layout, jobs):
     for job in jobs:
         opts = job.options
         mask = ("mask" if opts["optical_mask"] else "no-mask") if opts["mode"] == "led" else "standard"
-        print(f"{job.key.section:12} {job.key.id:15} {opts['size']:10} {mask:9} "
+        print(f"{job.key.section:12} {job.key.id:15} {opts['profile']:14} {opts['size']:10} {mask:9} "
               f"{legend_display(opts)!r} -> {job.output.name}")
     total_led = sum(j.options["mode"] == "led" for j in jobs)
     print(f"Plan: {total_led} LED, {len(jobs)-total_led} standard. No files written by planning.")
@@ -313,6 +323,7 @@ def manifest_row(job, status, error=None):
     opts = job.options
     row = {"id": job.key.id, "section": job.key.section, "row": job.key.row,
            "column": job.key.column, "size": opts["size"], "mode": opts["mode"],
+           "profile": opts["profile"],
            "optical_mask": opts["optical_mask"], "legend": opts.get("legend"),
            "shift_legend": opts.get("shift_legend"),
            "legend_expand": opts["legend_expand"],
@@ -379,6 +390,7 @@ def parser():
                    help="Generate selected key IDs; repeatable.")
     p.add_argument("--section", action="append", default=[], help="Generate a selected section; repeatable.")
     p.add_argument("--mode", choices=MODES, help="Override the mode of every selected key.")
+    p.add_argument("--profile", choices=PROFILES, help="Override the profile of every selected key.")
     p.add_argument("--no-mask", action="store_true", help="Omit the mask from every selected LED key.")
     p.add_argument("--dry-run", action="store_true", help="Validate and list outputs without importing the geometry engine.")
     p.add_argument("--force", action="store_true", help="Replace only explicitly selected existing outputs/report.")
@@ -393,7 +405,7 @@ def main(argv=None):
         layout = load_layout(args.layout)
         out = args.output_dir or Path("generated") / layout.name
         jobs = plan(layout, out, [k for group in args.only for k in group], args.section,
-                    args.mode, args.no_mask, args.force)
+                    args.mode, args.no_mask, args.force, args.profile)
         report = args.manifest.expanduser().absolute() if args.manifest else None
         if report is not None:
             require(report.suffix.lower() == ".json", "Manifest must have a .json extension.")

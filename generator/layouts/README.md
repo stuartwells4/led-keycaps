@@ -32,6 +32,38 @@ The generator writes individual, complete 3MF projects, **one per physical key
 ID**, not one large combined print plate. This lets you inspect each print
 project and arrange keys on a plate in Bambu Studio as appropriate.
 
+## Ultra Low numpad example
+
+[numpad-ultra-low.json](numpad-ultra-low.json) describes a 12-key numeric
+keypad starter set, with masked LED XDA Ultra Low keycaps (6.1 mm tall):
+
+| Legend | Size | Orientation |
+|---|---|---|
+| 1–9 | 1U | Square |
+| 0 | 2U-wide | Wide edge faces north |
+| +, Enter | 2U | Narrow edge faces north |
+
+Plus and Enter span two physical rows; the JSON groups starting positions only.
+Num Lock, operators other than Plus, and the decimal key are intentionally
+excluded from this example. Edit or add keys to match your keyboard.
+
+```bash
+python generate_layout.py layouts/numpad-ultra-low.json --dry-run
+python generate_layout.py layouts/numpad-ultra-low.json --output-dir out/numpad-ultra-low
+
+# Print the same layout without optical components.
+python generate_layout.py layouts/numpad-ultra-low.json --mode standard --output-dir out/numpad-standard
+
+# Use the regular-height XDA profile instead.
+python generate_layout.py layouts/numpad-ultra-low.json --profile xda --output-dir out/numpad-xda
+```
+
+Set `"profile": "xda-ultra-low"` in layout defaults or on individual keys.
+Existing layouts default to `xda`. The command-line `--profile` overrides
+the profile for all selected keys; explicit template and STL paths still take
+precedence. Masked LED mode is the numpad default; use `--no-mask` for
+unmasked LED output.
+
 ## Generate a small sample
 
 ```bash
@@ -130,6 +162,7 @@ across all sections, including on case-insensitive filesystems.
 | `svg` | Path to a closed, filled SVG outline instead of text. |
 | `enabled` | Default `true`; set `false` to skip a position while preserving its ID in the layout. |
 | `mode` | `led` or `standard`. |
+| `profile` | `xda` (default, 9.1 mm) or `xda-ultra-low` (6.1 mm); selects bundled templates. |
 | `size` | `1U`, `1.5U`, `1.5U-wide`, `2U` or `2U-wide`. |
 | `optical_mask` | Boolean; only relevant to LED keys. |
 | `font` | Custom TTF/OTF file. |
