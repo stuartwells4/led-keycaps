@@ -1,6 +1,8 @@
 # Copyright (c) 2026 Stuart Wells
 # SPDX-License-Identifier: MIT
 """Bundled keycap profiles; shared by the geometry engine and JSON planner."""
+from __future__ import annotations
+
 from pathlib import Path
 
 HOME = Path(__file__).resolve().parent

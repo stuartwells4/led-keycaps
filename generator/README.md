@@ -4,11 +4,12 @@ A command-line Python tool for making printable, multicolor XDA and XDA Ultra Lo
 
 ## Installation
 
-Python 3.11–3.13 is recommended (tested with 3.12). On macOS or Linux, from this directory:
+Python 3.11–3.13 is recommended (tested with 3.12). On macOS or Linux, use an explicit Python 3.12 interpreter to avoid creating a virtual environment with an older system Python. From this directory:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+python3.12 -m venv .venv312
+source .venv312/bin/activate
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python keycap.py --help
 ```
