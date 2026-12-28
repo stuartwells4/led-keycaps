@@ -23,3 +23,14 @@ test_ultra_low_all_sizes_and_modes (test_keycap.GeneratorTests.test_ultra_low_al
 
 Total: 30 tests passed across the geometry and corrected layout runs.
 All 16 new blank templates passed protected socket region and optical geometry verification. Additional unmasked 2.75U XDA and 2.75U-wide XDA Ultra Low CLI smoke tests passed. Physical print, fit, and illumination have not been tested.
+
+Follow-up: standalone standard STL verification
+Run from generator/: PYTHONPATH=tests python -m unittest -v test_keycap.GeneratorTests.test_standard_blank_stls test_keycap.GeneratorTests.test_new_stl_as_generator_input
+
+test_standard_blank_stls (test_keycap.GeneratorTests.test_standard_blank_stls) ... ok
+test_new_stl_as_generator_input (test_keycap.GeneratorTests.test_new_stl_as_generator_input) ... ok
+
+Ran 2 tests in 68.783s
+OK
+
+All 26 standard blank STLs validated as closed, single-body, face-down models matching the source dimensions and volume. Six long Ultra Low STLs required collapsed-facet cleanup at float32 STL precision; Boolean symmetric differences remained below 0.002 mm³. All 21 new Git blobs matched the validated local files. Two explicit STL-to-3MF generation smoke tests passed. 32 tests passed across the prior geometry/layout runs and this follow-up. No physical print verification.

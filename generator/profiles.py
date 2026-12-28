@@ -25,8 +25,9 @@ def default_led_template(profile: str, size: str) -> Path:
 
 
 def default_standard_stl(profile: str, size: str) -> Path | None:
-    # Extended sizes and Ultra Low use their opaque 3MF blank body directly;
-    # this avoids duplicate STL meshes and preserves the reference socket fit.
+    # Extended sizes and Ultra Low use the original opaque 3MF body directly
+    # by default, avoiding a float32 STL round trip. Standalone STL exports
+    # are also available and may be selected explicitly with --stl.
     if profile == DEFAULT_PROFILE and size in LEGACY_SIZES:
         return HOME / "templates" / "standard" / (size + ".stl")
     return None

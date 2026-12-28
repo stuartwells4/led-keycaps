@@ -11,8 +11,9 @@ import numpy as np
 from lxml import etree as E
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import keycap as k
-from profiles import PROFILES, EXTENDED_SIZES
+from profiles import PROFILES, EXTENDED_SIZES, LEGACY_SIZES
 from tools.extend_templates import SPECS, PITCH, OPTICAL_EXTEND, verify_preserved_region
+from tools.export_standard_blanks import standard_blank_path, verify_stl
 from version import __version__
 
 
@@ -136,6 +137,38 @@ class GeneratorTests(unittest.TestCase):
                         else:
                             self.assertTrue(np.array_equal(a.vertices, b.vertices), name)
                             self.assertTrue(np.array_equal(a.faces, b.faces), name)
+
+    def test_standard_blank_stls(self):
+        # Standalone blank STL assets for all profiles and orientations.
+        for profile in PROFILES:
+            for size in k.SIZES:
+                with self.subTest(profile=profile, size=size):
+                    reference = k.Project(k.default_led_template(profile, size)).body
+                    path = standard_blank_path(profile, size)
+                    self.assertTrue(path.is_file())
+                    if profile == "xda" and size in LEGACY_SIZES:
+                        # Preserve the original five STL assets byte-for-byte.
+                        mesh = k.load_stl(path)
+                        k.check_face_down(mesh)
+                        self.assertEqual(len(mesh.split(only_watertight=False)), 1)
+                        self.assertTrue(np.allclose(mesh.bounds, reference.bounds, atol=1e-5, rtol=0))
+                        self.assertAlmostEqual(mesh.volume, reference.volume, delta=0.002)
+                    else:
+                        verify_stl(path, reference)
+
+    def test_new_stl_as_generator_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for profile, size in (("xda", "1.25U"), ("xda-ultra-low", "2.75U-wide")):
+                with self.subTest(profile=profile, size=size):
+                    path = standard_blank_path(profile, size)
+                    parts, _ = self.run_generator(tmp, f"stl-{profile}-{size}",
+                        ["--profile", profile, "--size", size, "--mode", "standard",
+                         "--stl", str(path), "--legend", "A"])
+                    self.assertEqual(len(parts), 2)
+                    body, _, _ = parts["Body - legend pocket"]
+                    legend, _, _ = parts["Legend - flush inlay"]
+                    self.assertAlmostEqual(body.volume + legend.volume,
+                        k.load_stl(path).volume, delta=0.002)
 
     def test_holes_and_face_down_mirroring(self):
         font = k.HOME / "fonts" / "DejaVuSans-Bold.ttf"

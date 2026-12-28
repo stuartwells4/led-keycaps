@@ -114,7 +114,7 @@ Layer numbers assume a face-down print with a uniform 0.1 mm layer height, inclu
 | LED with mask | The LED design with an additional opaque internal mask and transparent paths aligned with the legends. |
 | Blank | Keycap body or optical template without a predefined legend, intended for further customization. |
 
-The generator accepts standard STL blanks or compatible single-key optical 3MF blanks. In standard Ultra Low or extended-size mode it uses the body of the bundled 3MF and removes optical components. Select the profile and size matching the keycap height, stem fit, and LED orientation.
+The generator accepts standard STL blanks or compatible single-key optical 3MF blanks. Standalone body-only STL exports are available for all 26 profile/size/orientation combinations in the generator's `templates/standard/` and `templates/xda-ultra-low/standard/` directories. They do not contain LED architecture or legends. In standard Ultra Low or extended-size mode it uses the body of the bundled 3MF and removes optical components. Select the profile and size matching the keycap height, stem fit, and LED orientation.
 
 ## Reference Printing Configuration
 

@@ -18,6 +18,8 @@ The Python-based keycap generator creates printable, multicolor 3MF files from b
 - Customizable text and SVG legends, stroke expansion, positioning, rotation, and independent shift legends.
 - Flush legends, preserved stem geometry, and Bambu Studio PETG printing profiles.
 
+**Print a plain blank without Python:** Download a standalone, face-down STL from [XDA standard blanks](generator/templates/standard/) or [XDA Ultra Low standard blanks](generator/templates/xda-ultra-low/standard/). All 13 size/orientation configurations are available for each profile. Import the STL into your slicer as a single-material part; it contains no optical components or legend.
+
 **[Get started with the Keycap Generator](generator/README.md)** — installation, dependencies, command-line options, and examples.
 
 ### Generate a keyboard layout
