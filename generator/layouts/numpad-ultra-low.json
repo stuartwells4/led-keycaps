@@ -9,7 +9,7 @@
     "mode": "led",
     "size": "1U",
     "optical_mask": true,
-    "height": 3.5,
+    "height": 4.0,
     "max_width": 10.5,
     "x": 0.0,
     "y": 3.0,
