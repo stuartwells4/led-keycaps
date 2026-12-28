@@ -1,6 +1,6 @@
 # LED Keycap Generator — v0.1
 
-A command-line Python tool for making printable, multicolor XDA keycaps from the existing blank models. It supports ordinary opaque two-color keycaps and north-LED shine-through keycaps. It preserves the reference mechanical and optical geometry rather than designing a new base cap.
+A command-line Python tool for making printable, multicolor XDA and XDA Ultra Low keycaps from the existing blank models. It supports ordinary opaque two-color keycaps and north-LED shine-through keycaps. It preserves the reference mechanical and optical geometry rather than designing a new base cap.
 
 ## Installation
 
@@ -28,7 +28,7 @@ python keycap.py --mode standard --legend 7 --shift-legend '&' -o 7-and.3mf
 
 The STL should be a watertight, blank keycap in millimeters, face down, north at +Y. The tool centers X/Y and moves the lowest point to Z=0. If the STL is face up instead, use `--flip-stl` to turn it 180° about Y. The script checks that a broad roof lies near the bed; unusual keycap profiles may require custom handling. The source STL is never changed.
 
-If no STL is supplied, the corresponding included standard blank is used. These are opaque body-only STL exports of the latest optical blank bodies. An original 1.5U STL from the project is also included at `templates/standard/original-1.5U-wide.stl`.
+For the default XDA profile, if no STL is supplied, the corresponding included standard blank is used. These are opaque body-only STL exports of the latest optical blank bodies. An original 1.5U STL from the project is also included at `templates/standard/original-1.5U-wide.stl`.
 
 ## LED keycaps (3MF template input)
 
@@ -66,6 +66,38 @@ The legend is cut from the original shell and replaced by a separate, non-overla
 | `2U-wide` | 36 × 18 mm | Wide | Rotated thin center; 1U end stems |
 
 A custom STL uses its own actual size and stem, not the dimensions from `--size`. The size option selects the bundled blank and profile template.
+
+## XDA Ultra Low profile
+
+Use `--profile xda-ultra-low` to select the experimental 6.1 mm-tall XDA Ultra Low
+family (61 nominal 0.1 mm print layers, compared with 91 for the 9.1 mm XDA
+reference). All five sizes and orientations in the table above are supported.
+The default profile remains `xda`, so existing commands and layouts are unchanged.
+
+```bash
+python keycap.py --profile xda-ultra-low --mode led --size 1U --legend 7 -o 7-low.3mf
+python keycap.py --profile xda-ultra-low --mode led --size 2U-wide --legend 0 -o 0-low.3mf
+python keycap.py --profile xda-ultra-low --mode standard --size 2U --legend Enter --y 0 -o enter-low.3mf
+```
+
+The Ultra Low blanks preserve the reference MX socket fit, north-facing collector
+orientation, 0.2 mm optical mask, Y-guide and layer 30 optimization. The
+light-spreading layer is relieved around the preserved sockets where needed.
+In standard mode, the included Ultra Low template supplies its opaque body
+directly; optical modifiers are removed, leaving only the body and legend.
+Explicit `--template` and `--stl` inputs still take precedence over bundled paths.
+
+The 1U prototype has been printed successfully. The 1.5U and 2U variants need
+physical fit, clearance and illumination testing on the intended keyboard.
+
+Generate the 26-key Ultra Low numpad example with:
+
+```bash
+python generate_layout.py layouts/numpad-ultra-low.json --output-dir out/numpad-ultra-low
+```
+
+See [JSON keyboard layouts](layouts/README.md) for profile overrides, selected
+keys, and further layout customization.
 
 ## Legend controls
 

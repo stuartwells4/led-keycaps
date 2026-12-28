@@ -14,11 +14,13 @@ The Python-based keycap generator creates printable, multicolor 3MF files from b
 
 - **Standard keycaps:** Generate opaque, multicolor keycaps from STL models, without internal optical components.
 - **LED keycaps:** Generate shine-through keycaps using optimized optical 3MF templates, with or without an optical mask.
-- Supports 1U, 1.5U, 1.5U-wide, 2U, and 2U-wide XDA keycaps.
+- Supports 1U, 1.5U, 1.5U-wide, 2U, and 2U-wide keycaps in XDA and experimental XDA Ultra Low profiles.
 - Customizable fonts, legend dimensions, positioning, rotation, and single or dual legends.
 - Flush legends, preserved stem geometry, and Bambu Studio PETG printing profiles.
 
 **[Get started with the Keycap Generator](generator/README.md)** — installation, dependencies, command-line options, and examples.
+
+See the [Ultra Low numpad layout](generator/layouts/numpad-ultra-low.json) for a 26-key JSON example using the 6.1 mm profile.
 
 ### Quick example
 

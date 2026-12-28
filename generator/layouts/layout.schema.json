@@ -40,6 +40,10 @@
           ],
           "description": "Standard opaque STL or LED optical 3MF."
         },
+        "profile": {
+          "enum": ["xda", "xda-ultra-low"],
+          "description": "Bundled keycap height/profile; default xda (9.1 mm), ultra-low 6.1 mm."
+        },
         "size": {
           "enum": [
             "1U",
@@ -265,6 +269,10 @@
             "led"
           ],
           "description": "Standard opaque STL or LED optical 3MF."
+        },
+        "profile": {
+          "enum": ["xda", "xda-ultra-low"],
+          "description": "Bundled keycap height/profile; default xda (9.1 mm), ultra-low 6.1 mm."
         },
         "size": {
           "enum": [

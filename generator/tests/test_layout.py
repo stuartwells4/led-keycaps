@@ -36,7 +36,7 @@ class FakeEngine:
 
     def parser(self):
         p = argparse.ArgumentParser()
-        for field in ("mode", "size", "legend", "shift-legend", "svg", "font",
+        for field in ("mode", "size", "profile", "legend", "shift-legend", "svg", "font",
                       "template", "stl", "output", "height", "max-width", "gap",
                       "x", "y", "rotate", "depth", "mask-margin",
                       "shift-x", "shift-y", "shift-height", "shift-rotate", "legend-expand"):
@@ -75,6 +75,46 @@ class LayoutTests(unittest.TestCase):
             self.assertEqual(j.options["shift_legend"], "&")
             self.assertIn("--shift-legend=&", j.argv)
             self.assertFalse((Path(tmp) / "generated").exists())
+
+    def test_ultra_low_numpad_and_profile_overrides(self):
+        layout = gl.load_layout(gl.HOME / "layouts" / "numpad-ultra-low.json")
+        self.assertEqual(layout.name, "numpad-ultra-low")
+        with tempfile.TemporaryDirectory() as tmp:
+            jobs = gl.plan(layout, tmp)
+            self.assertEqual(len(jobs), 26)
+            self.assertEqual([sum(j.key.row == row for j in jobs) for row in range(1, 7)],
+                             [4, 5, 5, 4, 5, 3])
+            self.assertEqual([j.key.id for j in jobs if j.key.row == 6],
+                             ["num-m5", "num-0", "num-dot"])
+            self.assertEqual({j.options["legend"] for j in jobs if j.options.get("legend") is not None},
+                             set("0123456789+/*-.") | {"num", "M1", "M2", "M3", "M4", "M5"})
+            svg_legends = {j.key.id: j.options["svg"].name for j in jobs if j.options.get("svg")}
+            self.assertEqual(svg_legends, {"num-circle": "circle.svg", "num-triangle": "triangle.svg",
+                                          "num-square": "square.svg", "num-X": "x-lg.svg",
+                                          "num-enter": "arrow-return-left.svg"})
+            for j in jobs:
+                opts = j.options
+                expected = {"num-0": "2U-wide", "num-plus": "2U", "num-enter": "2U"}.get(j.key.id, "1U")
+                self.assertEqual(opts["size"], expected)
+                self.assertEqual(opts["profile"], "xda-ultra-low")
+                self.assertEqual(opts["template"], gl.HOME / "templates" / "xda-ultra-low" / "led" / (expected + ".3mf"))
+                self.assertIn("--profile=xda-ultra-low", j.argv)
+                self.assertTrue(opts["optical_mask"])
+                self.assertEqual(gl.manifest_row(j, "generated")["profile"], "xda-ultra-low")
+            standard = gl.plan(layout, tmp, mode_override="standard")
+            self.assertTrue(all(j.options["stl"] is None and not j.options["optical_mask"] for j in standard))
+            self.assertTrue(all(not any(a.startswith("--stl=") for a in j.argv) for j in standard))
+            unmasked = gl.plan(layout, tmp, no_mask=True)
+            self.assertTrue(all("--no-mask" in j.argv for j in unmasked))
+            normal = gl.plan(layout, tmp, profile_override="xda")
+            self.assertTrue(all(j.options["template"].parent == gl.HOME / "templates" / "led" for j in normal))
+            mixed = sample([{"id": "a", "legend": "A", "profile": "xda"},
+                            {"id": "b", "legend": "B"}], {"profile": "xda-ultra-low"})
+            mixed_jobs = gl.plan(gl.load_layout(write_layout(tmp, mixed)), tmp)
+            self.assertEqual([j.options["profile"] for j in mixed_jobs], ["xda", "xda-ultra-low"])
+            mixed["defaults"]["profile"] = "unknown"
+            with self.assertRaises(gl.LayoutError):
+                gl.load_layout(write_layout(tmp, mixed))
 
     def test_independent_shift_options_and_inheritance(self):
         with tempfile.TemporaryDirectory() as tmp:

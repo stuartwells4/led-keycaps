@@ -26,8 +26,9 @@ from shapely.geometry import LineString, Polygon, MultiPolygon, box
 from shapely.ops import polygonize, unary_union
 from shapely import make_valid
 
+from profiles import DEFAULT_PROFILE, PROFILES, SIZES, default_led_template, default_standard_stl
+
 HOME = Path(__file__).resolve().parent
-SIZES = ("1U", "1.5U", "1.5U-wide", "2U", "2U-wide")
 CORE = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
 PROD = "http://schemas.microsoft.com/3dmanufacturing/production/2015/06"
 ROOT = "3D/3dmodel.model"
@@ -557,7 +558,9 @@ def partition(body, geom, depth):
 
 
 def generate(args):
-    template = (args.template or HOME / "templates" / "led" / (args.size + ".3mf")).resolve()
+    profile = getattr(args, "profile", DEFAULT_PROFILE)
+    require(profile in PROFILES, f"Unknown profile {profile!r}.")
+    template = (args.template or default_led_template(profile, args.size)).resolve()
     output = Path(args.output).resolve()
     require(output != template, "Do not overwrite the source template.")
     require(output.suffix.lower() == ".3mf", "Output must end in .3mf.")
@@ -580,8 +583,12 @@ def generate(args):
     geom = make_legend(args)
     if args.mode == "standard":
         require(not args.no_mask, "--no-mask applies only to LED mode.")
-        stl = args.stl or HOME / "templates" / "standard" / (args.size + ".stl")
-        body = load_stl(stl, args.flip_stl)
+        stl = args.stl or default_standard_stl(profile, args.size)
+        if stl is None:
+            require(not args.flip_stl, "--flip-stl requires a standard STL input for this profile.")
+            body = project.body
+        else:
+            body = load_stl(stl, args.flip_stl)
         check_face_down(body)
         # Standard output retains only the opaque body and opaque inlaid legend.
         for i in range(len(project.parts)-1, 0, -1):
@@ -638,7 +645,8 @@ def generate(args):
     meta(project.parts[0], "name", "Body - legend pocket")
     meta(project.parts[0], "extruder", 1)
     project.add_legend(legend)
-    project.finish(f"{args.mode.upper()} {args.size} - {args.legend or Path(args.svg).stem}", output)
+    profile_label = "" if profile == DEFAULT_PROFILE else f"{profile} "
+    project.finish(f"{profile_label}{args.mode.upper()} {args.size} - {args.legend or Path(args.svg).stem}", output)
     print(f"Saved {output}: body={cut.volume:.3f} mm³, legend={legend.volume:.3f} mm³; "
           f"{len(project.components)} parts, installed-facing text mirrored for face-down printing.")
     return output
@@ -648,7 +656,9 @@ def parser():
     p0 = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     p0.add_argument("--mode", choices=["standard", "led"], default="standard")
     p0.add_argument("--size", choices=SIZES, default="1U")
-    p0.add_argument("--stl", type=Path, help="Standard blank STL (mm); defaults to bundled size.")
+    p0.add_argument("--profile", choices=PROFILES, default=DEFAULT_PROFILE,
+                    help="Select the bundled keycap profile; explicit template or STL paths take precedence.")
+    p0.add_argument("--stl", type=Path, help="Standard blank STL (mm); XDA defaults to bundled STL, Ultra Low to the template body.")
     p0.add_argument("--template", type=Path, help="Single-key Bambu 3MF template; also supplies printer settings.")
     p0.add_argument("--flip-stl", action="store_true", help="Rotate an upside-up standard STL 180 degrees about Y first.")
     legend = p0.add_mutually_exclusive_group(required=True)

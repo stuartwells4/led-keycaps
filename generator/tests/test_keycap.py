@@ -69,6 +69,33 @@ class GeneratorTests(unittest.TestCase):
                         self.assertTrue(np.allclose(mask.bounds[:, 2], [0.4, 0.6]))
                         self.assertLess(k.projection(mask).intersection(k.projection(legend)).area, 1e-7)
 
+    def test_ultra_low_all_sizes_and_modes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for size in k.SIZES:
+                src = k.Project(k.default_led_template("xda-ultra-low", size))
+                for mode in ("standard", "led"):
+                    with self.subTest(size=size, mode=mode):
+                        parts, settings = self.run_generator(tmp, f"ultra-{size}-{mode}",
+                            ["--profile", "xda-ultra-low", "--mode", mode, "--size", size, "--legend", "7"])
+                        body, body_slot, _ = parts["Body - legend pocket"]
+                        legend, legend_slot, _ = parts["Legend - flush inlay"]
+                        self.assertEqual((body_slot, legend_slot), ("1", "2"))
+                        self.assertTrue(np.allclose(body.bounds, src.body.bounds, atol=0.00001))
+                        self.assertTrue(np.allclose(body.bounds[:, 2], [0.0, 6.1], atol=0.00001))
+                        self.assertAlmostEqual(body.volume + legend.volume, src.body.volume, delta=0.002)
+                        self.assertEqual(settings, src.entries[k.SETTINGS])
+                        if mode == "standard":
+                            self.assertEqual(len(parts), 2)
+                        else:
+                            self.assertEqual(len(parts), len(src.parts) + 1)
+                            mask, slot, _ = next(v for n, v in parts.items() if n.startswith("Black optical mask"))
+                            self.assertEqual(slot, "3")
+                            self.assertTrue(np.allclose(mask.bounds[:, 2], [0.4, 0.6]))
+                            self.assertLess(k.projection(mask).intersection(k.projection(legend)).area, 1e-7)
+            parts, _ = self.run_generator(tmp, "ultra-no-mask",
+                ["--profile", "xda-ultra-low", "--mode", "led", "--size", "2U-wide", "--legend", "0", "--no-mask"])
+            self.assertFalse(any(n.startswith("Black optical mask") for n in parts))
+
     def test_holes_and_face_down_mirroring(self):
         font = k.HOME / "fonts" / "DejaVuSans-Bold.ttf"
         shape = k.text_shape("O", font)
