@@ -18,6 +18,9 @@ The project began as an experimental effort to improve the illumination and cons
 | Relocated optical mask | Move the 0.2 mm mask to layers 5–6 and adjust the spreading layer and guide accordingly. |
 | Size and orientation variants | Adapt the reference architecture to 1U, vertical/wide 1.5U, and vertical/wide 2U keycaps, including orientation-specific stem supports. |
 | Python-based keycap generator | Reuse the established blank models and optical architecture to automatically generate standard and LED keycaps with custom legends. |
+| JSON layout generation | Describe complete keyboard sets in editable JSON with per-key and shared defaults, including SVG and independently positioned shift legends. |
+| Legend stroke expansion | Adjust modelled legend thickness for filament, nozzle, and build-plate effects while preserving the optical path. |
+| XDA Ultra Low profile | Add a 6.1 mm-tall experimental family in all five size and orientation configurations while retaining the reference switch socket and optical features. |
 
 ## Optical Mask Position
 
@@ -51,6 +54,6 @@ The project uses the [ErgoDox EZ](https://ergodox-ez.com/) and [ZSA Moonlander](
 
 ## Transition to a Generator-Based Workflow
 
-The reference optical architecture and blank models are now reused by the Python generator instead of manually applying the same geometry and material assignments to every keycap. The generator supports standard multicolor keys using STL blanks and LED shine-through keys using optical 3MF templates.
+The reference optical architecture and blank models are now reused by the Python generator instead of manually applying the same geometry and material assignments to every keycap. The generator supports standard multicolor keys using STL blanks or the bundled Ultra Low body and LED shine-through keys using optical 3MF templates. Batch generation uses [JSON layouts](../generator/layouts/README.md) to create one independently printable project per key.
 
 New work focuses on usability, automated generation, regression testing, and validation of printed results. For current technical dimensions and printing guidance, refer to the [optical design documentation](optical-design.md).
