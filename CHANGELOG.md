@@ -4,10 +4,9 @@ All notable project changes are recorded here. The version of the generator is
 defined in [generator/version.py](generator/version.py); the JSON layout schema
 has its own independent version.
 
-## Unreleased — preparing v1.0.0
+## Released v1.0.0
 
-The current development version is `1.0.0-rc.1`. The final v1.0.0 tag and release
-are pending the [release validation checklist](docs/release-checklist.md).
+The current development version is `1.0.0`.
 
 ### Added
 
