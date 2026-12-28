@@ -90,7 +90,7 @@ Explicit `--template` and `--stl` inputs still take precedence over bundled path
 The 1U prototype has been printed successfully. The 1.5U and 2U variants need
 physical fit, clearance and illumination testing on the intended keyboard.
 
-Generate the 12-key Ultra Low numpad example with:
+Generate the 26-key Ultra Low numpad example with:
 
 ```bash
 python generate_layout.py layouts/numpad-ultra-low.json --output-dir out/numpad-ultra-low

@@ -81,12 +81,18 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(layout.name, "numpad-ultra-low")
         with tempfile.TemporaryDirectory() as tmp:
             jobs = gl.plan(layout, tmp)
-            by_legend = {j.options["legend"]: j for j in jobs}
-            self.assertEqual(set(by_legend), set("0123456789+") | {"Enter"})
-            self.assertEqual(len(jobs), 12)
+            self.assertEqual(len(jobs), 26)
+            self.assertEqual([sum(j.key.row == row for j in jobs) for row in range(1, 7)],
+                             [4, 5, 5, 4, 5, 3])
+            self.assertEqual({j.options["legend"] for j in jobs if j.options.get("legend") is not None},
+                             set("0123456789+/*-.") | {"num", "M1", "M2", "M3", "M4", "M5"})
+            svg_legends = {j.key.id: j.options["svg"].name for j in jobs if j.options.get("svg")}
+            self.assertEqual(svg_legends, {"num-circle": "circle.svg", "num-triangle": "triangle.svg",
+                                          "num-square": "square.svg", "num-X": "x-lg.svg",
+                                          "num-enter": "arrow-return-left.svg"})
             for j in jobs:
                 opts = j.options
-                expected = {"0": "2U-wide", "+": "2U", "Enter": "2U"}.get(opts["legend"], "1U")
+                expected = {"num-0": "2U-wide", "num-plus": "2U", "num-enter": "2U"}.get(j.key.id, "1U")
                 self.assertEqual(opts["size"], expected)
                 self.assertEqual(opts["profile"], "xda-ultra-low")
                 self.assertEqual(opts["template"], gl.HOME / "templates" / "xda-ultra-low" / "led" / (expected + ".3mf"))

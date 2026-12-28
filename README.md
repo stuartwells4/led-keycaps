@@ -20,7 +20,7 @@ The Python-based keycap generator creates printable, multicolor 3MF files from b
 
 **[Get started with the Keycap Generator](generator/README.md)** — installation, dependencies, command-line options, and examples.
 
-See the [Ultra Low numpad layout](generator/layouts/numpad-ultra-low.json) for a 12-key JSON example using the 6.1 mm profile.
+See the [Ultra Low numpad layout](generator/layouts/numpad-ultra-low.json) for a 26-key JSON example using the 6.1 mm profile.
 
 ### Quick example
 

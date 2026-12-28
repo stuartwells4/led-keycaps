@@ -34,18 +34,36 @@ project and arrange keys on a plate in Bambu Studio as appropriate.
 
 ## Ultra Low numpad example
 
-[numpad-ultra-low.json](numpad-ultra-low.json) describes a 12-key numeric
-keypad starter set, with masked LED XDA Ultra Low keycaps (6.1 mm tall):
+[numpad-ultra-low.json](numpad-ultra-low.json) describes a 26-key numeric
+keypad with five macro keys, four top-row SVG symbols, and masked LED XDA
+Ultra Low keycaps (6.1 mm tall).
 
-| Legend | Size | Orientation |
-|---|---|---|
-| 1–9 | 1U | Square |
-| 0 | 2U-wide | Wide edge faces north |
-| +, Enter | 2U | Narrow edge faces north |
+```text
+          ┌───────┬───────┬───────┬───────┐
+          │   ○   │   △   │   □   │   ×   │
+  ┌───────┼───────┼───────┼───────┼───────┤
+  │  M1   │  num  │   /   │   *   │   -   │
+  ├───────┼───────┼───────┼───────┼───────┤
+  │  M2   │   7   │   8   │   9   │       │
+  ├───────┼───────┼───────┼───────┤   +   │
+  │  M3   │   4   │   5   │   6   │       │
+  ├───────┼───────┼───────┼───────┼───────┤
+  │  M4   │   1   │   2   │   3   │       │
+  ├───────┼───────┼───────┴───────┤   ↵   │
+  │  M5   │   .   │       0       │       │
+  └───────┴───────┴───────────────┴───────┘
+```
 
-Plus and Enter span two physical rows; the JSON groups starting positions only.
-Num Lock, operators other than Plus, and the decimal key are intentionally
-excluded from this example. Edit or add keys to match your keyboard.
+| Legends | Quantity | Size | Orientation |
+|---|---:|---|---|
+| 1–9, M1–M5, num, /, *, -, decimal, ○, △, □, × | 23 | 1U | Square |
+| 0 | 1 | 2U-wide | Wide edge faces north |
+| +, return arrow | 2 | 2U | Narrow edge faces north |
+
+The diagram shows the four-symbol row above the numeric block. Plus and the
+return-arrow Enter key span two physical rows; the JSON groups starting positions
+only. The symbols and return arrow use SVG legends from the bundled Bootstrap
+Icons collection. Edit or add keys to match your keyboard.
 
 ```bash
 python generate_layout.py layouts/numpad-ultra-low.json --dry-run
