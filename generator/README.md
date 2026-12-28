@@ -16,7 +16,7 @@ python keycap.py --help
 
 The default font is DejaVu Sans Bold, included under its own font license. The project uses native mesh Boolean libraries through Python.
 
-## Standard keycaps (STL input)
+## Standard keycaps (STL or bundled body input)
 
 Standard mode creates a real, flush material inlay in the original keycap, not an embossed overlay. Filament 1 is the body; filament 2 is the legend. No optical mask, Y-guide, collector, spreading layer, or other LED component is added.
 
@@ -97,8 +97,24 @@ Generate the 26-key Ultra Low numpad example with:
 python generate_layout.py layouts/numpad-ultra-low.json --output-dir out/numpad-ultra-low
 ```
 
-See [JSON keyboard layouts](layouts/README.md) for profile overrides, selected
-keys, and further layout customization.
+## Generate keyboard layouts
+
+Use `generate_layout.py` to create one 3MF project per key from a JSON layout.
+The included layouts are [ErgoDox EZ QWERTY](layouts/ergodox-ez-qwerty.json)
+(76 keys, mixed LED and standard) and [Ultra Low numpad](layouts/numpad-ultra-low.json)
+(26 LED keys). Moonlander reference models are available in the repository,
+but a Moonlander JSON example is not yet included.
+
+```bash
+# Preview a layout before generating any files.
+python generate_layout.py layouts/ergodox-ez-qwerty.json --dry-run
+
+# Generate the numpad without the optical mask.
+python generate_layout.py layouts/numpad-ultra-low.json --no-mask --output-dir out/numpad-no-mask
+```
+
+See [JSON keyboard layouts](layouts/README.md) for format, profile and mode
+selection, selected keys, per-key overrides, and further layout customization.
 
 ## Legend controls
 
@@ -154,7 +170,9 @@ the previous geometry.
 | 0.10 mm | 0.20 mm |
 
 The same offset applies to text, Unicode, paired legends and SVGs, in standard
-and LED modes. Both the legend pocket and inlay use the expanded outline, and
+and LED modes. Negative offsets are not supported. To make a period, hyphen or
+other punctuation smaller, reduce its nominal `--height` (or `height` in JSON)
+and/or choose a smaller nonnegative expansion. Both the legend pocket and inlay use the expanded outline, and
 LED optical-mask openings are recalculated from it. The existing optical
 clearance and surface validation still apply. The inlay depth, Y-shaped guide,
 light-spreading layer, layer 30 optimization, stem and opaque corners are
@@ -222,15 +240,20 @@ The profile is copied from the known PETG reference project rather than guessed.
 python -m unittest discover -s tests -v
 ```
 
-Tests cover all five sizes in both modes; the actual original 1.5U STL; paired text and SVG; positive closed mesh volumes; summed body/legend volume; unchanged optical components; mask opening alignment; and invalid inputs. Example output files are in `examples/`.
+Tests cover all five sizes in both XDA and XDA Ultra Low profiles, both standard and LED modes, unmasked output, the original 1.5U STL, text/SVG legends, stroke expansion, independent shift legends, closed mesh volumes, material partition, optical-mask alignment, invalid inputs, and JSON layout planning and generation. Example output files are in `examples/`. Regression tests do not replace physical print validation.
 
 ## Layout
 
-- `keycap.py`: Generator CLI and geometry functions.
-- `templates/standard/`: Blank body STL models, including one original source.
-- `templates/led/`: Existing single-key PETG optical 3MF projects.
+- `keycap.py`: Single-key CLI and geometry functions.
+- `generate_layout.py`: JSON layout validation and batch generation.
+- `profiles.py`: Shared profile, size, and bundled-template resolution.
+- `layouts/`: JSON examples, schema, and layout guide.
+- `templates/standard/`: XDA blank body STL models, including one original source.
+- `templates/led/`: XDA single-key PETG optical 3MF templates.
+- `templates/xda-ultra-low/led/`: Ultra Low 3MF templates; also supply the body for standard mode.
+- `svg/`: Bootstrap Icons and their license.
 - `fonts/`: Default font and its redistribution license.
-- `tests/`: Automated regression tests.
+- `tests/`: Automated geometry and layout regression tests.
 - `examples/`: Printable example 3MF projects.
 
-This is the first generator version. Keep the original blank templates under version control. No repository files are modified by the script unless explicitly selected as the output, with `--force` if they already exist.
+Keep the original blank templates under version control. No repository files are modified by the script unless explicitly selected as the output, with `--force` if they already exist.

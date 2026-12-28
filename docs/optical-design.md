@@ -52,6 +52,29 @@ The reference designs use a slightly relaxed cross-slot tolerance to make instal
 
 The 1U template uses the matched Moonlander stem. The vertical and wide 1.5U and 2U variants account for the orientation of the north-facing LED and the support structure. The latest 2U Moonlander templates use a thinner central support and 1U-style end stems.
 
+## XDA and XDA Ultra Low profiles
+
+The generator provides two overall-height profiles in the same five size and
+orientation configurations.
+
+| Profile | Overall height | Nominal layers at 0.1 mm |
+|---|---:|---:|
+| XDA (`xda`, default) | 9.1 mm | 91 |
+| XDA Ultra Low (`xda-ultra-low`, experimental) | 6.1 mm | 61 |
+
+Ultra Low shortens the keycap body and stem support above the face while
+retaining the reference MX cross-slot fit, LED collector orientation, mask
+(0.4–0.6 mm), spreading layer (0.6–1.8 mm), Y-guide, opaque corners and
+layer 30 transition. Its spreading geometry is relieved around the preserved
+sockets where needed to avoid interference. For larger sizes, north can be
+on the narrow or wide edge; choose the orientation that matches the target
+switch and LED. The nominal layers are based on uniform 0.1 mm layers; confirm
+actual slicing, including the first layer, in Bambu Studio.
+
+The 1U Ultra Low prototype has been printed successfully. Physical fit,
+clearance, durability and illumination of the larger 1.5U and 2U variants
+remain experimental. See [profile selection in the generator guide](../generator/README.md#xda-ultra-low-profile).
+
 ## Reference Design Parameters
 
 | Parameter | Reference value |
@@ -74,7 +97,7 @@ The 1U template uses the matched Moonlander stem. The vertical and wide 1.5U and
 | Reference cross-slot width | Approximately 1.30 mm |
 | Transparent region infill | 100% |
 
-Dimensions are in millimeters. Spreading-area orientation depends on the individual model. The mask and spreading-layer Z ranges describe the current reference masked architecture, rather than every historical model.
+Dimensions are in millimeters. Spreading-area dimensions are nominal reference footprints; actual orientation and socket relief depend on the template, notably for Ultra Low. The mask and spreading-layer Z ranges describe the current reference masked architecture, rather than every historical model.
 
 Layer numbers assume a face-down print with a uniform 0.1 mm layer height, including the first layer. Consult the slicer preview to confirm actual layer numbering.
 
@@ -87,7 +110,7 @@ Layer numbers assume a face-down print with a uniform 0.1 mm layer height, inclu
 | LED with mask | The LED design with an additional opaque internal mask and transparent paths aligned with the legends. |
 | Blank | Keycap body or optical template without a predefined legend, intended for further customization. |
 
-The generator accepts standard STL blanks or compatible single-key optical 3MF blanks. Select the template matching the keycap size, stem fit, and LED orientation.
+The generator accepts standard STL blanks or compatible single-key optical 3MF blanks. In standard Ultra Low mode it uses the body of the bundled 3MF and removes optical components. Select the profile and size matching the keycap height, stem fit, and LED orientation.
 
 ## Reference Printing Configuration
 

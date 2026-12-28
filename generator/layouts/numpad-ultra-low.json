@@ -2,7 +2,7 @@
   "$schema": "layout.schema.json",
   "schema_version": 1,
   "name": "numpad-ultra-low",
-  "description": "12-key XDA Ultra Low LED numpad test set: 1–9, wide 0, vertical + and Enter. Rows describe key positions; the tall keys span two rows.",
+  "description": "26-key XDA Ultra Low LED numpad with macro keys, SVG symbol row, numeric cluster, wide 0, vertical + and return-arrow Enter.",
   "expected_keys": 26,
   "defaults": {
     "profile": "xda-ultra-low",
@@ -18,27 +18,27 @@
   "sections": [
     {
       "id": "numpad",
-      "label": "Numeric keypad (12-key test set, top to bottom)",
-	"rows": [
-	[
-            {"id": "num-circle", "svg": "../svg/circle.svg", "legend_expand": 0.25},
-            {"id": "num-triangle", "svg": "../svg/triangle.svg", "legend_expand": 0.25},
-            {"id": "num-square", "svg": "../svg/square.svg", "legend_expand": 0.25},
-            {"id": "num-X", "svg": "../svg/x-lg.svg",   "legend_expand": 0.25}
-	],
+      "label": "Numeric keypad (26 keys, top to bottom)",
+      "rows": [
+        [
+          {"id": "num-circle", "svg": "../svg/circle.svg", "legend_expand": 0.25},
+          {"id": "num-triangle", "svg": "../svg/triangle.svg", "legend_expand": 0.25},
+          {"id": "num-square", "svg": "../svg/square.svg", "legend_expand": 0.25},
+          {"id": "num-X", "svg": "../svg/x-lg.svg", "legend_expand": 0.25}
+        ],
         [
           {"id": "num-m1", "legend": "M1"},
           {"id": "num-num", "legend": "num"},
-            {"id": "num-slash", "legend": "/", "legend_expand": 0.25},
-            {"id": "num-times", "legend": "*", "legend_expand": 0.25},
-            {"id": "num-minus", "legend": "-",  "height": 0.8, "legend_expand": 0.25}
+          {"id": "num-slash", "legend": "/", "legend_expand": 0.25},
+          {"id": "num-times", "legend": "*", "legend_expand": 0.25},
+          {"id": "num-minus", "legend": "-", "height": 0.8, "legend_expand": 0.25}
         ],
         [
           {"id": "num-m2", "legend": "M2"},
           {"id": "num-7", "legend": "7"},
           {"id": "num-8", "legend": "8"},
           {"id": "num-9", "legend": "9"},
-            {"id": "num-plus", "legend": "+", "size": "2U", "legend_expand": 0.25}
+          {"id": "num-plus", "legend": "+", "size": "2U", "legend_expand": 0.25}
         ],
         [
           {"id": "num-m3", "legend": "M3"},
@@ -51,12 +51,12 @@
           {"id": "num-1", "legend": "1"},
           {"id": "num-2", "legend": "2"},
           {"id": "num-3", "legend": "3"},
-            {"id": "num-enter", "svg": "../svg/arrow-return-left.svg", "size": "2U", "legend_expand": 0.25}
+          {"id": "num-enter", "svg": "../svg/arrow-return-left.svg", "size": "2U", "legend_expand": 0.25}
         ],
         [
-	  {"id": "num-m5", "legend": "M5"},
-	    {"id": "num-dot", "legend": ".", "height": 1.2, "legend_expand": 0.25},
-          {"id": "num-0", "legend": "0", "size": "2U-wide"}
+          {"id": "num-m5", "legend": "M5"},
+          {"id": "num-0", "legend": "0", "size": "2U-wide"},
+          {"id": "num-dot", "legend": ".", "height": 1.2, "legend_expand": 0.25}
         ]
       ]
     }

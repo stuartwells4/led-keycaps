@@ -7,6 +7,15 @@ and their printed legends, not a firmware keymap.
 
 ## Quick start
 
+| Bundled layout | Keys | Default profile | Default modes |
+|---|---:|---|---|
+| [ErgoDox EZ QWERTY](ergodox-ez-qwerty.json) | 76 | XDA | 48 LED, 28 standard |
+| [Ultra Low numpad](numpad-ultra-low.json) | 26 | XDA Ultra Low | 26 masked LED |
+
+The [Moonlander reference models](../../keyboard/moonlander/) are available,
+but a Moonlander JSON layout is not yet included. Copy an example and edit
+its sections and key definitions to describe a different keyboard.
+
 Use the existing Python 3.12 virtual environment and installed requirements.
 From the repository's `generator/` directory:
 
@@ -148,7 +157,7 @@ A minimal layout with a global default and three per-key overrides:
 ```
 
 Global defaults are inherited by every key. Per-key values take precedence;
-command-line `--mode` and `--no-mask` are applied last. The mask is always
+command-line `--profile`, `--mode` and `--no-mask` are applied last. The mask is always
 disabled for standard keys, regardless of a shared default.
 
 Each row lists keys in reading order, with taller keys entered once at the row
@@ -299,7 +308,10 @@ The existing generator scales text outlines by their actual height (not
 typographic font size), so punctuation may require smaller heights or an SVG
 outline for more consistent appearance. This is particularly important for
 periods, commas, underscores, and paired symbols. Verify small strokes at the
-target nozzle diameter.
+target nozzle diameter. For example, a period can use `"height": 1.2` and a
+hyphen `"height": 0.8` instead of the normal 3.5 mm text height. Fine-tune
+`legend_expand` separately; negative values are not supported. The numpad
+example includes per-key height and expansion overrides.
 
 Inspect all newly generated keycaps in Bambu Studio. Confirm material
 assignments, mask openings, optical paths and stem fit; print a small sample

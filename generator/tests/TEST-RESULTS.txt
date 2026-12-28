@@ -1,9 +1,41 @@
+Verification snapshot — 2026-12-28
+Python 3.12.16, Linux x86_64
+trimesh 5.2.6; manifold3d 4.0.0; shapely 2.2.0; NumPy 2.3.5
+Run from generator/: python -m unittest discover -s tests -v
+
 test_all_sizes_standard_and_led (test_keycap.GeneratorTests.test_all_sizes_standard_and_led) ... ok
+test_bootstrap_svg_import (test_keycap.GeneratorTests.test_bootstrap_svg_import) ... ok
 test_holes_and_face_down_mirroring (test_keycap.GeneratorTests.test_holes_and_face_down_mirroring) ... ok
+test_independent_pair_printable_modes (test_keycap.GeneratorTests.test_independent_pair_printable_modes) ... ok
+test_independent_shift_geometry (test_keycap.GeneratorTests.test_independent_shift_geometry) ... ok
+test_legacy_pair_rotation_and_placement (test_keycap.GeneratorTests.test_legacy_pair_rotation_and_placement) ... ok
+test_legend_expand_geometry (test_keycap.GeneratorTests.test_legend_expand_geometry) ... ok
+test_legend_expand_printable_modes (test_keycap.GeneratorTests.test_legend_expand_printable_modes) ... ok
+test_legend_expand_svg (test_keycap.GeneratorTests.test_legend_expand_svg) ... ok
 test_original_stl_and_pair (test_keycap.GeneratorTests.test_original_stl_and_pair) ... ok
 test_svg_and_validation (test_keycap.GeneratorTests.test_svg_and_validation) ... ok
+test_ultra_low_all_sizes_and_modes (test_keycap.GeneratorTests.test_ultra_low_all_sizes_and_modes) ... ok
+test_collision_and_force (test_layout.LayoutTests.test_collision_and_force) ... ok
+test_defaults_relative_paths_and_disabled_position (test_layout.LayoutTests.test_defaults_relative_paths_and_disabled_position) ... ok
+test_dispatch_stop_continue_and_manifest (test_layout.LayoutTests.test_dispatch_stop_continue_and_manifest) ... ok
+test_dry_run_no_writes (test_layout.LayoutTests.test_dry_run_no_writes) ... ok
+test_ergodox_counts_default_modes_and_selection (test_layout.LayoutTests.test_ergodox_counts_default_modes_and_selection) ... ok
+test_independent_shift_options_and_inheritance (test_layout.LayoutTests.test_independent_shift_options_and_inheritance) ... ok
+test_invalid_config_and_selection (test_layout.LayoutTests.test_invalid_config_and_selection) ... ok
+test_invalid_legend_expansion (test_layout.LayoutTests.test_invalid_legend_expansion) ... ok
+test_invalid_shift_options (test_layout.LayoutTests.test_invalid_shift_options) ... ok
+test_legend_expansion_inheritance_and_dispatch (test_layout.LayoutTests.test_legend_expansion_inheritance_and_dispatch) ... ok
+test_override_mode_and_mask_and_symbol_escaping (test_layout.LayoutTests.test_override_mode_and_mask_and_symbol_escaping) ... ok
+test_real_engine_smoke (test_layout.LayoutTests.test_real_engine_smoke) ... ok
+test_ultra_low_numpad_and_profile_overrides (test_layout.LayoutTests.test_ultra_low_numpad_and_profile_overrides) ... ok
 
 ----------------------------------------------------------------------
-Ran 4 tests in 29.125s
-
+Ran 25 tests in 50.372s
 OK
+
+Additional numpad verification (current 26-key layout):
+- Masked LED: 26 generated, 0 failed, 0 not run.
+- Unmasked LED: 26 generated, 0 failed, 0 not run.
+
+Mesh generation and regression checks only. Does not establish slicer behavior,
+physical fit, illumination, or durability. Rerun after changes.

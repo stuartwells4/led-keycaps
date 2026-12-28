@@ -12,15 +12,22 @@ I own two mechanical keyboards and have never been fully satisfied with the repl
 
 The Python-based keycap generator creates printable, multicolor 3MF files from blank keycap models using text, Unicode symbols, and SVG legends.
 
-- **Standard keycaps:** Generate opaque, multicolor keycaps from STL models, without internal optical components.
+- **Standard keycaps:** Generate opaque, multicolor keycaps from STL models or the bundled Ultra Low body templates, without internal optical components.
 - **LED keycaps:** Generate shine-through keycaps using optimized optical 3MF templates, with or without an optical mask.
-- Supports 1U, 1.5U, 1.5U-wide, 2U, and 2U-wide keycaps in XDA and experimental XDA Ultra Low profiles.
-- Customizable fonts, legend dimensions, positioning, rotation, and single or dual legends.
+- Supports 1U, 1.5U, 1.5U-wide, 2U, and 2U-wide keycaps in the 9.1 mm XDA and experimental 6.1 mm XDA Ultra Low profiles.
+- Customizable text and SVG legends, stroke expansion, positioning, rotation, and independent shift legends.
 - Flush legends, preserved stem geometry, and Bambu Studio PETG printing profiles.
 
 **[Get started with the Keycap Generator](generator/README.md)** — installation, dependencies, command-line options, and examples.
 
-See the [Ultra Low numpad layout](generator/layouts/numpad-ultra-low.json) for a 26-key JSON example using the 6.1 mm profile.
+### Generate a keyboard layout
+
+The [JSON layout guide](generator/layouts/README.md) explains how to customize and generate a complete keyboard, a section, or selected keys. Included examples:
+
+- [ErgoDox EZ QWERTY](generator/layouts/ergodox-ez-qwerty.json): 76 positions, with mixed LED and standard keycaps.
+- [Ultra Low numpad](generator/layouts/numpad-ultra-low.json): 26 LED keys using the 6.1 mm profile by default.
+
+Moonlander reference models are included; a Moonlander JSON layout is not yet bundled.
 
 ### Quick example
 
@@ -76,6 +83,8 @@ Always inspect the generated 3MF in Bambu Studio and test-print a sample before 
 ## Repository
 
 - [Keycap generator](generator/) — generate custom legends and printable 3MF projects.
+- [JSON layouts](generator/layouts/) — example layouts, schema, and batch-generation instructions.
+- [SVG legends](generator/svg/) — bundled Bootstrap Icons and usage instructions.
 - [Models](models/) — blank models and reference geometry.
 - [Keyboard files](keyboard/) — pre-generated keyboard-specific keycaps.
 - [Optical design](docs/optical-design.md) — reference architecture, dimensions, and printing parameters.
