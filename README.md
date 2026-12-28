@@ -89,8 +89,11 @@ Always inspect the generated 3MF in Bambu Studio and test-print a sample before 
 - [Keyboard files](keyboard/) — pre-generated keyboard-specific keycaps.
 - [Optical design](docs/optical-design.md) — reference architecture, dimensions, and printing parameters.
 - [Design history](docs/design-history.md) — experimental development and validation criteria.
+- [Release checklist](docs/release-checklist.md) — mechanical, optical, and software validation before publishing a release.
 
 ## Project Status
+
+The project is preparing for its v1.0.0 release. See the [release validation checklist](docs/release-checklist.md) for remaining physical tests and release criteria, and the [changelog](CHANGELOG.md) for development changes.
 
 The reference optical architecture and blank keycap models have been established. Current development focuses on automated keycap generation, usability, and continued print validation. The generator has passed geometric regression tests across the five supported size and orientation variants; slicer behavior, physical fit, and illumination should still be verified for newly generated keys.
 

@@ -1,4 +1,6 @@
 """Regression tests for the delivered templates and material partition."""
+from contextlib import redirect_stdout
+import io
 import sys
 from pathlib import Path
 import tempfile
@@ -9,6 +11,7 @@ import numpy as np
 from lxml import etree as E
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import keycap as k
+from version import __version__
 
 
 def inspect(path):
@@ -32,6 +35,13 @@ def inspect(path):
 
 
 class GeneratorTests(unittest.TestCase):
+    def test_cli_version(self):
+        with redirect_stdout(io.StringIO()) as output:
+            with self.assertRaises(SystemExit) as exit_context:
+                k.main(["--version"])
+        self.assertEqual(exit_context.exception.code, 0)
+        self.assertEqual(output.getvalue().strip(), f"LED Keycap Generator {__version__}")
+
     def run_generator(self, directory, label, arguments):
         out = Path(directory) / (label + ".3mf")
         args = k.parser().parse_args([*arguments, "--output", str(out)])

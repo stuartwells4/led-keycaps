@@ -27,6 +27,7 @@ from shapely.ops import polygonize, unary_union
 from shapely import make_valid
 
 from profiles import DEFAULT_PROFILE, PROFILES, SIZES, default_led_template, default_standard_stl
+from version import __version__
 
 HOME = Path(__file__).resolve().parent
 CORE = "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
@@ -654,6 +655,7 @@ def generate(args):
 
 def parser():
     p0 = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    p0.add_argument("--version", action="version", version=f"LED Keycap Generator {__version__}")
     p0.add_argument("--mode", choices=["standard", "led"], default="standard")
     p0.add_argument("--size", choices=SIZES, default="1U")
     p0.add_argument("--profile", choices=PROFILES, default=DEFAULT_PROFILE,

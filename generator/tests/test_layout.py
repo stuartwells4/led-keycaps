@@ -13,6 +13,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import generate_layout as gl
+from version import __version__
 
 EXAMPLE = gl.HOME / "layouts" / "ergodox-ez-qwerty.json"
 
@@ -53,6 +54,28 @@ class FakeEngine:
 
 
 class LayoutTests(unittest.TestCase):
+    def test_cli_version(self):
+        with redirect_stdout(io.StringIO()) as output:
+            with self.assertRaises(SystemExit) as exit_context:
+                gl.main(["--version"])
+        self.assertEqual(exit_context.exception.code, 0)
+        self.assertEqual(output.getvalue().strip(), f"LED Keycap Generator {__version__}")
+
+    @unittest.skipUnless(importlib.util.find_spec("jsonschema") is not None,
+                         "Optional JSON schema test dependency not installed")
+    def test_bundled_layout_json_schema(self):
+        import jsonschema
+        directory = gl.HOME / "layouts"
+        schema = json.loads((directory / "layout.schema.json").read_text(encoding="utf-8"))
+        validator_class = jsonschema.validators.validator_for(schema)
+        validator_class.check_schema(schema)
+        validator = validator_class(schema)
+        for path in sorted(directory.glob("*.json")):
+            if path.name == "layout.schema.json":
+                continue
+            with self.subTest(layout=path.name):
+                validator.validate(json.loads(path.read_text(encoding="utf-8")))
+
     def test_ergodox_counts_default_modes_and_selection(self):
         layout = gl.load_layout(EXAMPLE)
         self.assertEqual(len(layout.keys), 76)
@@ -293,6 +316,7 @@ class LayoutTests(unittest.TestCase):
             gl.write_manifest(report,layout,results)
             payload=json.loads(report.read_text())
             self.assertEqual(payload["total_positions"],3)
+            self.assertEqual(payload["generator_version"], __version__)
             self.assertEqual(payload["keys"][1]["error"],"simulated generation failure")
 
     @unittest.skipUnless(all(importlib.util.find_spec(m) is not None for m in

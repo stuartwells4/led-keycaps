@@ -21,6 +21,7 @@ import os
 from typing import Any
 
 from profiles import DEFAULT_PROFILE, PROFILES, SIZES, default_led_template, default_standard_stl
+from version import __version__
 
 HOME = Path(__file__).resolve().parent
 MODES = ("standard", "led")
@@ -369,7 +370,8 @@ def run_jobs(jobs, engine, keep_going=False):
 
 def write_manifest(path, layout, results):
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {"schema_version": 1, "layout": layout.name, "total_positions": len(layout.keys),
+    payload = {"schema_version": 1, "generator_version": __version__,
+               "layout": layout.name, "total_positions": len(layout.keys),
                "selected": len(results), "keys": results}
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
                                      suffix=".json", delete=False) as stream:
@@ -384,6 +386,7 @@ def write_manifest(path, layout, results):
 
 def parser():
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--version", action="version", version=f"LED Keycap Generator {__version__}")
     p.add_argument("layout", type=Path, help="JSON keyboard layout.")
     p.add_argument("--output-dir", type=Path, help="Output directory (default: generated/<layout name>).")
     p.add_argument("--only", action="append", nargs="+", default=[], metavar="KEY_ID",

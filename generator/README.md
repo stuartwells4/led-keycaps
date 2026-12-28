@@ -1,4 +1,4 @@
-# LED Keycap Generator — v0.1
+# LED Keycap Generator
 
 A command-line Python tool for making printable, multicolor XDA and XDA Ultra Low keycaps from the existing blank models. It supports ordinary opaque two-color keycaps and north-LED shine-through keycaps. It preserves the reference mechanical and optical geometry rather than designing a new base cap.
 
@@ -10,9 +10,15 @@ Python 3.11–3.13 is recommended (tested with 3.12). On macOS or Linux, use an 
 python3.12 -m venv .venv312
 source .venv312/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-lock.txt
+python keycap.py --version
+python generate_layout.py --version
 python keycap.py --help
 ```
+
+The pinned `requirements-lock.txt` records the runtime versions used in release-candidate testing. Install it for a repeatable dependency environment. The range-based `requirements.txt` remains available for development and dependency upgrades. Pinning versions does not guarantee identical geometry across different platforms; consult CI results and inspect printed outputs.
+
+Both commands report their shared version from `version.py`. The layout manifest includes a `generator_version` field in addition to its existing schema version. Until v1.0.0 is published, the software uses a release-candidate version.
 
 The default font is DejaVu Sans Bold, included under its own font license. The project uses native mesh Boolean libraries through Python.
 
@@ -236,9 +242,14 @@ The profile is copied from the known PETG reference project rather than guessed.
 
 ## Tests
 
+Install the additional JSON Schema validation dependency before running the full regression suite:
+
 ```bash
+python -m pip install -r requirements-lock.txt -r requirements-test.txt
 python -m unittest discover -s tests -v
 ```
+
+[Generator CI](../.github/workflows/generator-ci.yml) runs on pushes to `main`, pull requests, and manual dispatch. Its pinned dependency matrix covers Linux (Python 3.11, 3.12 and 3.13) and macOS (Python 3.12); check the workflow results for platform-specific verification. It also dry-runs the bundled layouts.
 
 Tests cover all five sizes in both XDA and XDA Ultra Low profiles, both standard and LED modes, unmasked output, the original 1.5U STL, text/SVG legends, stroke expansion, independent shift legends, closed mesh volumes, material partition, optical-mask alignment, invalid inputs, and JSON layout planning and generation. Example output files are in `examples/`. Regression tests do not replace physical print validation.
 
@@ -247,6 +258,9 @@ Tests cover all five sizes in both XDA and XDA Ultra Low profiles, both standard
 - `keycap.py`: Single-key CLI and geometry functions.
 - `generate_layout.py`: JSON layout validation and batch generation.
 - `profiles.py`: Shared profile, size, and bundled-template resolution.
+- `version.py`: Shared generator software version.
+- `requirements.txt` and `requirements-lock.txt`: Flexible development and pinned runtime dependencies.
+- `requirements-test.txt`: Optional schema-validation test dependency.
 - `layouts/`: JSON examples, schema, and layout guide.
 - `templates/standard/`: XDA blank body STL models, including one original source.
 - `templates/led/`: XDA single-key PETG optical 3MF templates.
