@@ -16,7 +16,7 @@ The [Moonlander reference models](../../keyboard/moonlander/) are available,
 but a Moonlander JSON layout is not yet included. Copy an example and edit
 its sections and key definitions to describe a different keyboard.
 
-Use the existing Python 3.12 virtual environment and installed requirements.
+Use the existing Python 3.12 virtual environment and the pinned runtime requirements from the [generator installation guide](../README.md#installation).
 From the repository's `generator/` directory:
 
 ```bash
@@ -302,7 +302,8 @@ single-key generator and its mesh validation for each key. It refuses to
 overwrite existing 3MFs unless `--force` is provided. By default a geometry
 failure stops the batch; `--keep-going` attempts other keys and exits nonzero
 if any fail. The optional `--manifest` JSON records the result per key, including
-failed or not-run positions.
+failed or not-run positions. It also includes the software's `generator_version`
+for release traceability; the JSON layout format's `schema_version` remains 1.
 
 The existing generator scales text outlines by their actual height (not
 typographic font size), so punctuation may require smaller heights or an SVG
@@ -320,9 +321,12 @@ before generating and printing the complete set.
 ## Tests
 
 ```bash
+python -m pip install -r requirements-test.txt
 python -m unittest discover -s tests -p 'test_layout.py' -v
 ```
 
 The layout parser and planner tests do not require native geometry packages.
-An optional integration smoke test invokes the actual engine if its
-dependencies are installed.
+The optional schema test checks the bundled JSON examples using `jsonschema`.
+An integration smoke test invokes the actual engine if its dependencies are
+installed. GitHub Actions installs both dependency sets before running the
+complete suite.

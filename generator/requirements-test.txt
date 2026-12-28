@@ -1,0 +1,2 @@
+# Additional dependency for explicit JSON Schema validation in the test suite.
+jsonschema==4.26.0
