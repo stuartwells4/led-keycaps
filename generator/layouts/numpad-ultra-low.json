@@ -3,7 +3,7 @@
   "schema_version": 1,
   "name": "numpad-ultra-low",
   "description": "12-key XDA Ultra Low LED numpad test set: 1–9, wide 0, vertical + and Enter. Rows describe key positions; the tall keys span two rows.",
-  "expected_keys": 12,
+  "expected_keys": 26,
   "defaults": {
     "profile": "xda-ultra-low",
     "mode": "led",
@@ -19,25 +19,43 @@
     {
       "id": "numpad",
       "label": "Numeric keypad (12-key test set, top to bottom)",
-      "rows": [
+	"rows": [
+	[
+            {"id": "num-circle", "svg": "../svg/circle.svg"},
+            {"id": "num-triangle", "svg": "../svg/triangle.svg"},
+            {"id": "num-square", "svg": "../svg/square.svg"},
+            {"id": "num-X", "svg": "../svg/x-lg.svg"}
+	],
         [
+          {"id": "num-m1", "legend": "M1"},
+          {"id": "num-nym", "legend": "num"},
+          {"id": "num-slash", "legend": "/"},
+          {"id": "num-times", "legend": "*"},
+          {"id": "num-minus", "legend": "-"}
+        ],
+        [
+          {"id": "num-m2", "legend": "M2"},
           {"id": "num-7", "legend": "7"},
           {"id": "num-8", "legend": "8"},
           {"id": "num-9", "legend": "9"},
-          {"id": "num-plus", "legend": "+", "size": "2U", "y": 0.0}
+          {"id": "num-plus", "legend": "+", "size": "2U"}
         ],
         [
+          {"id": "num-m3", "legend": "M3"},
           {"id": "num-4", "legend": "4"},
           {"id": "num-5", "legend": "5"},
           {"id": "num-6", "legend": "6"}
         ],
         [
+          {"id": "num-m4", "legend": "M4"},
           {"id": "num-1", "legend": "1"},
           {"id": "num-2", "legend": "2"},
           {"id": "num-3", "legend": "3"},
-          {"id": "num-enter", "legend": "Enter", "size": "2U", "height": 3.0, "y": 0.0}
+            {"id": "num-enter", "svg": "../svg/arrow-return-left.svg", "size": "2U"}
         ],
         [
+	  {"id": "num-m5", "legend": "M5"},
+	  {"id": "num-dot", "legend": "."},
           {"id": "num-0", "legend": "0", "size": "2U-wide"}
         ]
       ]
