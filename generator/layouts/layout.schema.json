@@ -47,10 +47,18 @@
         "size": {
           "enum": [
             "1U",
+            "1.25U",
+            "1.25U-wide",
             "1.5U",
             "1.5U-wide",
+            "1.75U",
+            "1.75U-wide",
             "2U",
-            "2U-wide"
+            "2U-wide",
+            "2.25U",
+            "2.25U-wide",
+            "2.75U",
+            "2.75U-wide"
           ]
         },
         "optical_mask": {
@@ -277,10 +285,18 @@
         "size": {
           "enum": [
             "1U",
+            "1.25U",
+            "1.25U-wide",
             "1.5U",
             "1.5U-wide",
+            "1.75U",
+            "1.75U-wide",
             "2U",
-            "2U-wide"
+            "2U-wide",
+            "2.25U",
+            "2.25U-wide",
+            "2.75U",
+            "2.75U-wide"
           ]
         },
         "optical_mask": {

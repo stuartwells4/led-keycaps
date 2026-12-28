@@ -54,7 +54,7 @@ The 1U template uses the matched Moonlander stem. The vertical and wide 1.5U and
 
 ## XDA and XDA Ultra Low profiles
 
-The generator provides two overall-height profiles in the same five size and
+The generator provides two overall-height profiles in the same 13 size and
 orientation configurations.
 
 | Profile | Overall height | Nominal layers at 0.1 mm |
@@ -74,6 +74,10 @@ actual slicing, including the first layer, in Bambu Studio.
 The 1U Ultra Low prototype has been printed successfully. Physical fit,
 clearance, durability and illumination of the larger 1.5U and 2U variants
 remain experimental. See [profile selection in the generator guide](../generator/README.md#xda-ultra-low-profile).
+
+## Extended sizes (experimental)
+
+The 1.25U and 1.75U blanks extend the 1U and 1.5U reference shells, respectively. The 2.25U and 2.75U blanks extend the 2U shells, retaining their original center and end socket positions (approximately ±12 mm for the end sockets). Body stretching is confined to strips outside the protected socket region; the collector stays north at +Y with its existing 6 mm offset. The original Y-guide and clear stem modifiers are unchanged. The roof extension, spreading layer, and mask extend along the long axis while preserving their Z ranges and edge inset. Both narrow- and wide-north versions are available in both heights. Actual stabilizer compatibility, clearance, illumination uniformity, and print durability require physical tests. The added length is not achieved by scaling the switch socket.
 
 ## Reference Design Parameters
 
@@ -110,7 +114,7 @@ Layer numbers assume a face-down print with a uniform 0.1 mm layer height, inclu
 | LED with mask | The LED design with an additional opaque internal mask and transparent paths aligned with the legends. |
 | Blank | Keycap body or optical template without a predefined legend, intended for further customization. |
 
-The generator accepts standard STL blanks or compatible single-key optical 3MF blanks. In standard Ultra Low mode it uses the body of the bundled 3MF and removes optical components. Select the profile and size matching the keycap height, stem fit, and LED orientation.
+The generator accepts standard STL blanks or compatible single-key optical 3MF blanks. In standard Ultra Low or extended-size mode it uses the body of the bundled 3MF and removes optical components. Select the profile and size matching the keycap height, stem fit, and LED orientation.
 
 ## Reference Printing Configuration
 

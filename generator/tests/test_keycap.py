@@ -11,6 +11,8 @@ import numpy as np
 from lxml import etree as E
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import keycap as k
+from profiles import PROFILES, EXTENDED_SIZES
+from tools.extend_templates import SPECS, PITCH, OPTICAL_EXTEND, verify_preserved_region
 from version import __version__
 
 
@@ -105,6 +107,35 @@ class GeneratorTests(unittest.TestCase):
             parts, _ = self.run_generator(tmp, "ultra-no-mask",
                 ["--profile", "xda-ultra-low", "--mode", "led", "--size", "2U-wide", "--legend", "0", "--no-mask"])
             self.assertFalse(any(n.startswith("Black optical mask") for n in parts))
+
+    def test_extended_template_dimensions_and_preserved_sockets(self):
+        for profile in PROFILES:
+            for size in EXTENDED_SIZES:
+                with self.subTest(profile=profile, size=size):
+                    base = size.removesuffix("-wide")
+                    units, source_size, start, _ = SPECS[base]
+                    wide = size.endswith("-wide")
+                    if wide and source_size != "1U":
+                        source_size += "-wide"
+                    axis = 0 if wide else 1
+                    src = k.Project(k.default_led_template(profile, source_size))
+                    dst = k.Project(k.default_led_template(profile, size))
+                    self.assertEqual(len(dst.parts), len(src.parts))
+                    self.assertAlmostEqual(dst.body.extents[axis], 18.0 + (units-1)*PITCH, places=5)
+                    self.assertTrue(np.allclose(np.delete(dst.body.bounds, axis, 1),
+                                                np.delete(src.body.bounds, axis, 1)))
+                    verify_preserved_region(src.body, dst.body, axis, start)
+                    for i, name in enumerate(src.names[1:], 1):
+                        self.assertEqual(name, dst.names[i])
+                        a, b = src.read(i), dst.read(i)
+                        self.assertEqual(k.getmeta(src.parts[i], "extruder"), k.getmeta(dst.parts[i], "extruder"))
+                        if name.startswith(OPTICAL_EXTEND):
+                            self.assertTrue(np.allclose(np.delete(a.bounds, axis, 1), np.delete(b.bounds, axis, 1)))
+                            self.assertAlmostEqual(b.extents[axis]-a.extents[axis],
+                                                   dst.body.extents[axis]-src.body.extents[axis], places=5)
+                        else:
+                            self.assertTrue(np.array_equal(a.vertices, b.vertices), name)
+                            self.assertTrue(np.array_equal(a.faces, b.faces), name)
 
     def test_holes_and_face_down_mirroring(self):
         font = k.HOME / "fonts" / "DejaVuSans-Bold.ttf"

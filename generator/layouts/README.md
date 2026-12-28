@@ -190,7 +190,7 @@ across all sections, including on case-insensitive filesystems.
 | `enabled` | Default `true`; set `false` to skip a position while preserving its ID in the layout. |
 | `mode` | `led` or `standard`. |
 | `profile` | `xda` (default, 9.1 mm) or `xda-ultra-low` (6.1 mm); selects bundled templates. |
-| `size` | `1U`, `1.5U`, `1.5U-wide`, `2U` or `2U-wide`. |
+| `size` | `1U`, or `1.25U`, `1.5U`, `1.75U`, `2U`, `2.25U`, `2.75U` with optional `-wide` suffix. |
 | `optical_mask` | Boolean; only relevant to LED keys. |
 | `font` | Custom TTF/OTF file. |
 | `stl` | Custom face-down STL for a standard key. |

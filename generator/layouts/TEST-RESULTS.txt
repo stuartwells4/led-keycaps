@@ -1,5 +1,5 @@
 Verification snapshot — 2026-12-28
-Generator 1.0.0-rc.1
+Generator 1.1.0-rc.1
 Python 3.12.16, Linux x86_64
 Runtime packages: requirements-lock.txt; schema test: requirements-test.txt.
 Run from generator/: python -m unittest discover -s tests -p test_layout.py -v
@@ -11,6 +11,7 @@ test_defaults_relative_paths_and_disabled_position (test_layout.LayoutTests.test
 test_dispatch_stop_continue_and_manifest (test_layout.LayoutTests.test_dispatch_stop_continue_and_manifest) ... ok
 test_dry_run_no_writes (test_layout.LayoutTests.test_dry_run_no_writes) ... ok
 test_ergodox_counts_default_modes_and_selection (test_layout.LayoutTests.test_ergodox_counts_default_modes_and_selection) ... ok
+test_extended_sizes_plan_both_modes (test_layout.LayoutTests.test_extended_sizes_plan_both_modes) ... ok
 test_independent_shift_options_and_inheritance (test_layout.LayoutTests.test_independent_shift_options_and_inheritance) ... ok
 test_invalid_config_and_selection (test_layout.LayoutTests.test_invalid_config_and_selection) ... ok
 test_invalid_legend_expansion (test_layout.LayoutTests.test_invalid_legend_expansion) ... ok
@@ -21,12 +22,6 @@ test_real_engine_smoke (test_layout.LayoutTests.test_real_engine_smoke) ... ok
 test_ultra_low_numpad_and_profile_overrides (test_layout.LayoutTests.test_ultra_low_numpad_and_profile_overrides) ... ok
 
 ----------------------------------------------------------------------
-Ran 15 tests in 3.539s
+Ran 16 tests in 3.302s
+
 OK
-
-Additional checks:
-- Both version flags and all four CI layout dry runs passed.
-- Generated an unmasked Ultra Low 2U-wide zero; manifest reports 1.0.0-rc.1.
-
-Mesh generation and regression checks only. Does not establish slicer behavior,
-physical fit, illumination, or durability. Rerun after changes.

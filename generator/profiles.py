@@ -8,7 +8,13 @@ from pathlib import Path
 HOME = Path(__file__).resolve().parent
 DEFAULT_PROFILE = "xda"
 PROFILES = (DEFAULT_PROFILE, "xda-ultra-low")
-SIZES = ("1U", "1.5U", "1.5U-wide", "2U", "2U-wide")
+LEGACY_SIZES = ("1U", "1.5U", "1.5U-wide", "2U", "2U-wide")
+SIZES = (
+    "1U", "1.25U", "1.25U-wide", "1.5U", "1.5U-wide",
+    "1.75U", "1.75U-wide", "2U", "2U-wide",
+    "2.25U", "2.25U-wide", "2.75U", "2.75U-wide",
+)
+EXTENDED_SIZES = tuple(size for size in SIZES if size not in LEGACY_SIZES)
 
 
 def default_led_template(profile: str, size: str) -> Path:
@@ -19,8 +25,8 @@ def default_led_template(profile: str, size: str) -> Path:
 
 
 def default_standard_stl(profile: str, size: str) -> Path | None:
-    # Ultra Low standard uses the opaque body directly from the same blank
-    # 3MF. This avoids storing duplicate meshes and preserves exact MX fit.
-    if profile == DEFAULT_PROFILE:
+    # Extended sizes and Ultra Low use their opaque 3MF blank body directly;
+    # this avoids duplicate STL meshes and preserves the reference socket fit.
+    if profile == DEFAULT_PROFILE and size in LEGACY_SIZES:
         return HOME / "templates" / "standard" / (size + ".stl")
     return None
