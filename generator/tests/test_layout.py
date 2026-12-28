@@ -84,6 +84,8 @@ class LayoutTests(unittest.TestCase):
             self.assertEqual(len(jobs), 26)
             self.assertEqual([sum(j.key.row == row for j in jobs) for row in range(1, 7)],
                              [4, 5, 5, 4, 5, 3])
+            self.assertEqual([j.key.id for j in jobs if j.key.row == 6],
+                             ["num-m5", "num-0", "num-dot"])
             self.assertEqual({j.options["legend"] for j in jobs if j.options.get("legend") is not None},
                              set("0123456789+/*-.") | {"num", "M1", "M2", "M3", "M4", "M5"})
             svg_legends = {j.key.id: j.options["svg"].name for j in jobs if j.options.get("svg")}
