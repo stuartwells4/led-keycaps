@@ -37,6 +37,10 @@ factory layout or any particular firmware configuration. The bundled 1U,
 variants; confirm physical fit and LED orientation on your own ErgoDox
 switches, particularly the wide, vertical, and 2U thumb keys.
 
+The example uses a 4.0 mm default legend height and a 0.25 mm outward
+`legend_expand` offset on each SVG icon for improved stroke thickness.
+Individual legend heights and placement overrides are retained.
+
 The generator writes individual, complete 3MF projects, **one per physical key
 ID**, not one large combined print plate. This lets you inspect each print
 project and arrange keys on a plate in Bambu Studio as appropriate.
