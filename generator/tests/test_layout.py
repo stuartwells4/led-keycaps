@@ -90,6 +90,9 @@ class LayoutTests(unittest.TestCase):
             self.assertEqual(len({j.output.name for j in jobs}), 76)
             icons = [j for j in jobs if j.options.get("svg")]
             self.assertEqual(len(icons), 19)
+            self.assertTrue(all(j.options["legend_expand"] == 0.25 for j in icons))
+            self.assertEqual(next(j for j in jobs if j.key.id == "L-r3-c2").options["height"], 4.0)
+            self.assertEqual(next(j for j in jobs if j.key.id == "R-r4-c4").options["height"], 2.2)
             self.assertTrue(all(j.options["x"] == 0 and j.options["y"] == 0 for j in icons))
             mute = next(j for j in icons if j.key.id == "L-r1-c7")
             self.assertEqual(mute.options["svg"].name, "volume-mute.svg")
