@@ -27,7 +27,7 @@ The Python-based keycap generator creates printable, multicolor 3MF files from b
 The [JSON layout guide](generator/layouts/README.md) explains how to customize and generate a complete keyboard, a section, or selected keys. Included examples:
 
 - [ErgoDox EZ QWERTY](generator/layouts/ergodox-ez-qwerty.json): 76 positions, with mixed LED and standard keycaps.
-- [Ultra Low numpad](generator/layouts/numpad-ultra-low.json): 26 LED keys using the 6.1 mm profile by default.
+- [Ultra Low numpad](generator/layouts/numpad-ultra-low.json): 26 LED keys for the [Keychron K0 Max](https://www.keychron.com/), using the 6.1 mm profile by default.
 
 Moonlander reference models are included; a Moonlander JSON layout is not yet bundled.
 
@@ -67,14 +67,15 @@ See the [Optical Design Documentation](docs/optical-design.md) for technical det
 
 ## Reference Keyboards
 
-The keycap designs were developed and tested using the following mechanical keyboards:
+The keycap designs were developed and tested using the following mechanical keyboards and numpad:
 
-| Keycap family | Reference keyboard | Pre-generated keycaps |
+| Keycap family | Reference keyboard | Repository files |
 |---|---|---|
 | ErgoDox | [ErgoDox EZ](https://ergodox-ez.com/) | [ErgoDox models](keyboard/ergodox/) |
 | Moonlander | [ZSA Moonlander](https://www.zsa.io/moonlander) | [Moonlander models](keyboard/moonlander/) |
+| Ultra Low numpad | [Keychron K0 Max](https://www.keychron.com/) | [Numpad JSON layout](generator/layouts/numpad-ultra-low.json) |
 
-Both of my keyboards use north-facing LEDs and standard Cherry MX-style switch stems.
+My ErgoDox EZ and Moonlander use north-facing LEDs and standard Cherry MX-style switch stems. The Keychron K0 Max is the reference platform for testing the Ultra Low numpad layout.
 
 ## Printing
 

@@ -10,7 +10,7 @@ and their printed legends, not a firmware keymap.
 | Bundled layout | Keys | Default profile | Default modes |
 |---|---:|---|---|
 | [ErgoDox EZ QWERTY](ergodox-ez-qwerty.json) | 76 | XDA | 48 LED, 28 standard |
-| [Ultra Low numpad](numpad-ultra-low.json) | 26 | XDA Ultra Low | 26 masked LED |
+| [Ultra Low numpad](numpad-ultra-low.json) ([Keychron K0 Max](https://www.keychron.com/)) | 26 | XDA Ultra Low | 26 masked LED |
 
 The [Moonlander reference models](../../keyboard/moonlander/) are available,
 but a Moonlander JSON layout is not yet included. Copy an example and edit
@@ -47,9 +47,10 @@ project and arrange keys on a plate in Bambu Studio as appropriate.
 
 ## Ultra Low numpad example
 
-[numpad-ultra-low.json](numpad-ultra-low.json) describes a 26-key numeric
-keypad with five macro keys, four top-row SVG symbols, and masked LED XDA
-Ultra Low keycaps (6.1 mm tall).
+[numpad-ultra-low.json](numpad-ultra-low.json) describes a 26-key layout for
+the [Keychron K0 Max](https://www.keychron.com/) mechanical numpad, with five
+macro keys, four top-row SVG symbols, and masked LED XDA Ultra Low keycaps
+(6.1 mm tall).
 
 ```text
           ┌───────┬───────┬───────┬───────┐
