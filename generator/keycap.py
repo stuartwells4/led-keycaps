@@ -26,7 +26,8 @@ from shapely.geometry import LineString, Polygon, MultiPolygon, box
 from shapely.ops import polygonize, unary_union
 from shapely import make_valid
 
-from profiles import DEFAULT_PROFILE, PROFILES, SIZES, default_led_template, default_standard_stl
+from profiles import (DEFAULT_PROFILE, PROFILES, SIZES, LEGEND_SURFACE_THICKNESSES,
+                      LEGEND_SURFACE_FILAMENTS, default_led_template, default_standard_stl)
 from version import __version__
 
 HOME = Path(__file__).resolve().parent
@@ -402,6 +403,114 @@ def update_stats(part, mesh):
                     facets_reversed="0", backwards_edges="0"))
 
 
+# These non-filament_* vectors are per-filament or per-filament/nozzle-variant
+# in the bundled P2S PETG reference profile. Do not resize machine/extruder
+# settings solely because their vector happens to have the same length.
+SURFACE_FILAMENT_VECTORS = frozenset("""
+activate_air_filtration additional_cooling_fan_speed additional_fan_full_speed_layer
+chamber_temperatures circle_compensation_speed close_additional_fan_first_x_layers
+close_fan_the_first_x_layers close_optional_fan_first_x_layers complete_print_exhaust_fan_speed
+cool_plate_temp cool_plate_temp_initial_layer cooling_perimeter_transition_distance
+cooling_slowdown_logic counter_coef_1 counter_coef_2 counter_coef_3 counter_limit_max
+counter_limit_min default_filament_colour diameter_limit during_print_exhaust_fan_speed
+effect_plate_temp effect_plate_temp_initial_layer enable_overhang_bridge_fan
+enable_pressure_advance eng_plate_temp eng_plate_temp_initial_layer fan_cooling_layer_time
+fan_max_speed fan_min_speed fins_extrude_safe_temp first_x_layer_fan_speed
+first_x_layer_optional_fan_speed first_x_layer_part_fan_speed flush_volumes_vector
+full_fan_speed_layer hole_coef_1 hole_coef_2 hole_coef_3 hole_limit_max hole_limit_min
+hot_plate_temp hot_plate_temp_initial_layer impact_strength_z ironing_fan_speed
+long_retractions_when_ec min_temperature_when_ec no_slow_down_for_cooling_on_outwalls
+nozzle_temperature nozzle_temperature_initial_layer nozzle_temperature_range_high
+nozzle_temperature_range_low optional_cooling_fan_speed optional_fan_full_speed_layer
+overhang_fan_speed overhang_fan_threshold overhang_threshold_participating_cooling
+override_process_overhang_speed pre_start_fan_time pressure_advance reduce_fan_stop_start_freq
+required_nozzle_HRC retraction_distances_when_ec slow_down_for_layer_cooling
+slow_down_layer_time slow_down_min_speed supertack_plate_temp supertack_plate_temp_initial_layer
+temperature_vitrification textured_plate_temp textured_plate_temp_initial_layer
+volumetric_speed_coefficients
+""".split())
+
+
+def configure_surface_filament(settings, slot):
+    """Clone clear PETG to white slot 4 (or reuse unused mask slot 3).
+
+    Handle the known three-filament reference profile only. Its per-filament
+    vectors may contain one value, two nozzle-variant values, or explicitly
+    counted drying values. Existing slot assignments and purge entries are
+    kept intact except for the chosen surface slot.
+    """
+    require(settings.get("filament_type") == ["PETG"] * 3 and slot in LEGEND_SURFACE_FILAMENTS,
+            "Legend surface requires the reference three-slot PETG profile.")
+    count, source, dest = 3, 1, slot - 1
+    # Work on a copy; reject unfamiliar profile metadata rather than silently
+    # producing a broken fourth-filament vector.
+    result = dict(settings)
+    processed = set()
+
+    def replace_block(name, counts):
+        values = settings.get(name)
+        require(isinstance(values, list) and len(counts) == count and
+                all(n >= 0 for n in counts) and sum(counts) == len(values),
+                f"Legend surface: unexpected filament vector {name!r}. Use a bundled template.")
+        start = sum(counts[:source])
+        block = list(values[start:start + counts[source]])
+        if name == "filament_self_index":
+            block = [str(slot)] * len(block)
+        left = sum(counts[:dest])
+        right = left + (counts[dest] if dest < count else 0)
+        result[name] = values[:left] + block + values[right:]
+        processed.add(name)
+
+    # Bambu's drying metadata has explicit per-slot block counts (1/4/8).
+    declarations = settings.get("filament_dev_value_count")
+    require(isinstance(declarations, list), "Legend surface: missing reference filament drying metadata.")
+    updated = []
+    for declaration in declarations:
+        name, sep, encoded = declaration.partition(":")
+        require(bool(sep) and name.startswith("filament_dev_"),
+                "Legend surface: unexpected filament drying metadata.")
+        try:
+            counts = [int(x) for x in encoded.split(",")]
+        except ValueError:
+            raise ValueError("Legend surface: invalid filament drying metadata.") from None
+        replace_block(name, counts)
+        counts[dest:dest + 1] = [counts[source]]
+        updated.append(f"{name}:{','.join(map(str, counts))}")
+    result["filament_dev_value_count"] = updated
+    processed.add("filament_dev_value_count")
+
+    for name, values in settings.items():
+        if name in processed or not isinstance(values, list) or name == "flush_volumes_matrix":
+            continue
+        if name.startswith("filament_") or name in SURFACE_FILAMENT_VECTORS:
+            require(len(values) in (count, 2 * count),
+                    f"Legend surface: unexpected filament vector {name!r}. Use a bundled template.")
+            replace_block(name, [len(values) // count] * count)
+        elif len(values) in (count, 2 * count):
+            # The bundled profile has no ambiguous vectors of these lengths.
+            raise ValueError(f"Legend surface: unknown reference vector {name!r}. Use a bundled template.")
+
+    for name in ("filament_colour", "filament_multi_colour"):
+        require(name in processed, f"Legend surface: missing {name}.")
+        result[name][dest] = "#FFFFFF"
+
+    # Preserve all old transitions between remaining materials, initialize new
+    # white transitions from the largest existing off-diagonal value, and let
+    # the user recalculate flushing volumes in Bambu Studio for actual colors.
+    matrix = settings.get("flush_volumes_matrix")
+    require(isinstance(matrix, list) and len(matrix) == count * count,
+            "Legend surface: unexpected flushing-volume matrix.")
+    off_diagonal = [matrix[i * count + j] for i in range(count) for j in range(count) if i != j]
+    conservative = max(off_diagonal, key=float)
+    new_count = max(count, slot)
+    result["flush_volumes_matrix"] = [
+        ("0" if i == j else conservative)
+        if i == dest or j == dest else matrix[i * count + j]
+        for i in range(new_count) for j in range(new_count)
+    ]
+    return result
+
+
 class Project:
     """Edit the known single-key Bambu projects without recreating printer settings."""
     def __init__(self, path):
@@ -454,20 +563,20 @@ class Project:
         self.components.remove(c)
         self.ocfg.remove(part)
 
-    def add_legend(self, mesh):
+    def add_legend(self, mesh, name="Legend - flush inlay", extruder=2, index=1):
         pid = str(max(int(o.get("id")) for o in self.resources.findall(q("object"))) + 1)
         node = ET.SubElement(self.resources, q("object"), {"id": pid, "type": "model", p("UUID"): uid()})
         write_mesh(node, mesh)
         c = ET.Element(q("component"), {p("path"): "/" + self.path, "objectid": pid,
                                       "transform": IDENTITY, p("UUID"): uid()})
-        self.components.insert(1, c)
+        self.components.insert(index, c)
         part = ET.Element("part", id=pid, subtype="normal_part", uuid=uid())
-        meta(part, "name", "Legend - flush inlay")
+        meta(part, "name", name)
         meta(part, "matrix", MAT4)
-        meta(part, "extruder", 2)
+        meta(part, "extruder", extruder)
         meta(part, "sparse_infill_density", "100%")
         update_stats(part, mesh)
-        self.ocfg.insert(self.ocfg.index(self.ocfg.findall("part")[0]) + 1, part)
+        self.ocfg.insert(self.ocfg.index(self.ocfg.findall("part")[index - 1]) + 1, part)
 
     def finish(self, name, output):
         # Rebuild the volume-index entries after inserting/removing parts.
@@ -492,7 +601,9 @@ class Project:
             if a.get("name") == "Title":
                 a.text = name
             elif a.get("name") == "Description":
-                a.text = "Generated flush, dual-material keycap. Inspect Bambu Studio slice before printing."
+                a.text = ("Generated flush keycap with separate legend surface layer. Inspect Bambu Studio slice before printing."
+                          if any(getmeta(part, "name", "") == "Legend - surface layer" for part in parts) else
+                          "Generated flush, dual-material keycap. Inspect Bambu Studio slice before printing.")
         def xml(node):
             return ET.tostring(node, encoding="UTF-8", xml_declaration=True)
         self.entries.update({ROOT: xml(self.root), CFG: xml(self.cfg), self.path: xml(self.model)})
@@ -558,6 +669,31 @@ def partition(body, geom, depth):
     return remainder, legend
 
 
+def split_legend_surface(legend, geom, thickness):
+    """Partition an existing inlay at the first (or second) face-down layer.
+
+    Both solids retain the exact legend outline and original visible surface.
+    No surface material is added to the body or optical modifiers.
+    """
+    x0, y0, _ = legend.bounds[0]
+    x1, y1, _ = legend.bounds[1]
+    lower = to_manifold(prism(box(x0 - 1, y0 - 1, x1 + 1, y1 + 1), -0.05, thickness),
+                        "Legend surface cutter")
+    solid = to_manifold(legend, "Original legend")
+    surface = from_manifold(solid ^ lower, "Legend surface layer")
+    clear = from_manifold(solid - lower, "Clear legend below surface")
+    require(abs(surface.volume + clear.volume - legend.volume) < max(0.0001, legend.volume * 2e-6),
+            "Surface and clear legend volumes do not reconstruct the original inlay.")
+    for mesh in (surface, clear):
+        require(geom.difference(projection(mesh).buffer(0.0001)).area < max(0.0001, geom.area * 0.0002),
+                "Legend surface does not cover the full outline; use a flat face-down LED template.")
+    require(abs(surface.bounds[0, 2]) < 0.002 and
+            abs(surface.bounds[1, 2] - thickness) < 1e-5 and
+            abs(clear.bounds[0, 2] - thickness) < 1e-5,
+            "Legend surface is not aligned to the intended print layer.")
+    return clear, surface
+
+
 def generate(args):
     profile = getattr(args, "profile", DEFAULT_PROFILE)
     require(profile in PROFILES, f"Unknown profile {profile!r}.")
@@ -580,6 +716,14 @@ def generate(args):
                                           args.max_width if args.max_width is not None else 1)),
             "Numeric arguments must be finite.")
     require(args.mask_margin >= 0, "Mask margin must be nonnegative.")
+    surface_thickness = getattr(args, "legend_surface_thickness", 0.0)
+    surface_slot = getattr(args, "legend_surface_filament", 4)
+    require(surface_thickness in LEGEND_SURFACE_THICKNESSES,
+            "Legend surface thickness must be 0, 0.1 or 0.2 mm.")
+    require(surface_slot in LEGEND_SURFACE_FILAMENTS, "Legend surface filament must be 3 or 4.")
+    require(not surface_thickness or args.mode == "led", "Legend surface is LED-only.")
+    require(not surface_thickness or surface_slot != 3 or args.no_mask,
+            "Surface filament 3 requires --no-mask; filament 3 is reserved for the optical mask.")
     project = Project(template)
     geom = make_legend(args)
     if args.mode == "standard":
@@ -645,7 +789,14 @@ def generate(args):
     project.replace(project.components[0], project.parts[0], cut)
     meta(project.parts[0], "name", "Body - legend pocket")
     meta(project.parts[0], "extruder", 1)
-    project.add_legend(legend)
+    if surface_thickness:
+        clear, surface = split_legend_surface(legend, geom, surface_thickness)
+        project.settings = configure_surface_filament(project.settings, surface_slot)
+        project.entries[SETTINGS] = json.dumps(project.settings, ensure_ascii=False, indent=2).encode("utf-8")
+        project.add_legend(clear)
+        project.add_legend(surface, name="Legend - surface layer", extruder=surface_slot, index=2)
+    else:
+        project.add_legend(legend)
     profile_label = "" if profile == DEFAULT_PROFILE else f"{profile} "
     project.finish(f"{profile_label}{args.mode.upper()} {args.size} - {args.legend or Path(args.svg).stem}", output)
     print(f"Saved {output}: body={cut.volume:.3f} mm³, legend={legend.volume:.3f} mm³; "
@@ -675,6 +826,10 @@ def parser():
     p0.add_argument("--height", type=float, default=3.5, help="Nominal legend height before expansion (mm).")
     p0.add_argument("--legend-expand", type=float, default=0.0,
                     help="Outward offset of the final legend outline per edge (mm); thickens strokes.")
+    p0.add_argument("--legend-surface-thickness", type=float, choices=LEGEND_SURFACE_THICKNESSES,
+                    default=0.0, help="Experimental LED-only white surface layer (mm): 0 disabled, 0.1 one layer, 0.2 two layers.")
+    p0.add_argument("--legend-surface-filament", type=int, choices=LEGEND_SURFACE_FILAMENTS,
+                    default=4, help="White surface PETG slot; 3 only when --no-mask, otherwise 4.")
     p0.add_argument("--max-width", type=float, help="Uniformly shrink group if wider than this many mm.")
     p0.add_argument("--gap", type=float, default=0.8, help="Horizontal gap for paired legends (mm).")
     p0.add_argument("--x", type=float, default=0.0, help="Installed-face horizontal offset (mm).")

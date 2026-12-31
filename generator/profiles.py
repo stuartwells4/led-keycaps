@@ -8,6 +8,9 @@ from pathlib import Path
 HOME = Path(__file__).resolve().parent
 DEFAULT_PROFILE = "xda"
 PROFILES = (DEFAULT_PROFILE, "xda-ultra-low")
+# The reference print profile has uniform 0.1 mm first and subsequent layers.
+LEGEND_SURFACE_THICKNESSES = (0.0, 0.1, 0.2)
+LEGEND_SURFACE_FILAMENTS = (3, 4)
 LEGACY_SIZES = ("1U", "1.5U", "1.5U-wide", "2U", "2U-wide")
 SIZES = (
     "1U", "1.25U", "1.25U-wide", "1.5U", "1.5U-wide",

@@ -11,6 +11,7 @@ and their printed legends, not a firmware keymap.
 |---|---:|---|---|
 | [ErgoDox EZ QWERTY](ergodox-ez-qwerty.json) | 76 | XDA | 48 LED, 28 standard |
 | [Ultra Low numpad](numpad-ultra-low.json) ([Keychron K0 Max](https://www.keychron.com/)) | 26 | XDA Ultra Low | 26 masked LED |
+| [Experimental white legend comparison](legend-surface-test.json) | 3 | XDA | 3 masked LED (control and 1/2 white layers) |
 
 The [Moonlander reference models](../../keyboard/moonlander/) are available,
 but a Moonlander JSON layout is not yet included. Copy an example and edit
@@ -203,6 +204,8 @@ across all sections, including on case-insensitive filesystems.
 | `flip_stl` | Boolean to flip an upside-up STL 180° about Y. |
 | `height` | Nominal legend height in millimeters, before expansion. |
 | `legend_expand` | Nonnegative outward offset of the final outline per edge (mm); default 0.0. |
+| `legend_surface_thickness` | Experimental LED-only legend surface in mm: 0 (disabled), 0.1, or 0.2. |
+| `legend_surface_filament` | White surface slot 4 (default) or 3 only when the LED mask is omitted. |
 | `max_width` | Maximum width in millimeters; shrinks the legend uniformly. |
 | `x`, `y` | Installed-view offset in millimeters (north is +Y). |
 | `rotate` | Counterclockwise installed-view rotation in degrees. |
@@ -219,6 +222,41 @@ All generator settings from `mode` onward may be used in the global
 `stl`, `template`, `font`, `max_width`, `depth` and the four shift controls, set the per-key value to
 `null` to clear the inherited value and use the engine default. The special
 `id`, `legend`, `shift_legend`, `svg`, and `enabled` fields are per-key only.
+
+### Experimental white legend surface
+
+For improved visibility when LEDs are off, optionally put one or two white
+PETG layers on the visible surface of an LED legend, keeping the underlying
+legend and optical path clear. This is an unvalidated physical experiment;
+white pigment may reduce illumination.
+
+Add these fields to existing layout defaults or to an individual key:
+
+```json
+"legend_surface_thickness": 0.1,
+"legend_surface_filament": 4
+```
+
+Thickness 0 disables the feature, 0.1 selects the first nominal layer,
+and 0.2 selects the first two nominal layers. Standard-mode keys ignore the
+surface thickness, allowing mixed layouts to inherit LED defaults. Slot 4
+preserves the mask slot (3); slot 3 can be reused only with
+`"optical_mask": false` or `--no-mask`. Both fields may also be overridden
+for selected keys using `--legend-surface-thickness` and
+`--legend-surface-filament` on the layout command.
+
+```bash
+python generate_layout.py layouts/numpad-ultra-low.json --no-mask \
+  --legend-surface-thickness 0.1 --legend-surface-filament 3 --output-dir out/numpad-white
+
+python generate_layout.py layouts/legend-surface-test.json --output-dir out/white-comparison
+```
+
+The comparison layout generates three identical 1U A keys except for the
+legend surface thickness. The manifest records the effective surface
+thickness and slot (null when disabled). Map the selected slot to white
+or translucent-white PETG and confirm the first layers and optical path
+in Bambu Studio; see [generator documentation](../README.md#experimental-white-legend-surface-led-onoff-visibility).
 
 ### Legend expansion for print appearance
 

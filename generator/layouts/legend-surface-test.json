@@ -1,0 +1,28 @@
+{
+  "$schema": "layout.schema.json",
+  "schema_version": 1,
+  "name": "legend-surface-test",
+  "description": "Experimental white LED legend comparison: clear control, 0.1 mm and 0.2 mm white surface over identical clear optical paths.",
+  "expected_keys": 3,
+  "defaults": {
+    "mode": "led",
+    "profile": "xda",
+    "size": "1U",
+    "optical_mask": true,
+    "height": 4.0,
+    "legend_surface_filament": 4
+  },
+  "sections": [
+    {
+      "id": "comparison",
+      "label": "Identical A legends; compare LED off and on",
+      "rows": [
+        [
+          {"id": "clear-control", "legend": "A", "legend_surface_thickness": 0.0},
+          {"id": "white-one-layer", "legend": "A", "legend_surface_thickness": 0.1},
+          {"id": "white-two-layers", "legend": "A", "legend_surface_thickness": 0.2}
+        ]
+      ]
+    }
+  ]
+}

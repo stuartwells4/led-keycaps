@@ -154,6 +154,18 @@
           "default": 0.0,
           "description": "Outward offset per edge of the final legend outline (mm), applied after sizing; zero preserves the original outline."
         },
+        "legend_surface_thickness": {
+          "type": "number",
+          "enum": [0, 0.1, 0.2],
+          "default": 0.0,
+          "description": "Experimental LED legend surface (mm): disabled, first layer, or first two layers; ignored in standard mode."
+        },
+        "legend_surface_filament": {
+          "type": "integer",
+          "enum": [3, 4],
+          "default": 4,
+          "description": "White surface filament slot; slot 3 requires LED optical mask disabled."
+        },
         "shift_x": {
           "type": [
             "number",
@@ -391,6 +403,18 @@
           "minimum": 0,
           "default": 0.0,
           "description": "Outward offset per edge of the final legend outline (mm), applied after sizing; zero preserves the original outline."
+        },
+        "legend_surface_thickness": {
+          "type": "number",
+          "enum": [0, 0.1, 0.2],
+          "default": 0.0,
+          "description": "Experimental LED legend surface (mm): disabled, first layer, or first two layers; ignored in standard mode."
+        },
+        "legend_surface_filament": {
+          "type": "integer",
+          "enum": [3, 4],
+          "default": 4,
+          "description": "White surface filament slot; slot 3 requires LED optical mask disabled."
         },
         "shift_x": {
           "type": [

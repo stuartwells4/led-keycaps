@@ -22,6 +22,8 @@ The Python-based keycap generator creates printable, multicolor 3MF files from b
 
 **[Get started with the Keycap Generator](generator/README.md)** — installation, dependencies, command-line options, and examples.
 
+**Experimental:** [White legend surface layer](generator/README.md#experimental-white-legend-surface-led-onoff-visibility) for LED-off visibility, with a three-key print comparison. Disabled by default; illumination and physical printing have not been validated.
+
 ### Generate a keyboard layout
 
 The [JSON layout guide](generator/layouts/README.md) explains how to customize and generate a complete keyboard, a section, or selected keys. Included examples:
