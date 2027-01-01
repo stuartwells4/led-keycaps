@@ -1,6 +1,6 @@
 # LED Keycaps
 
-An open-source project for generating custom, 3D-printable keycaps for mechanical keyboards, including standard multicolor and LED shine-through designs.
+A source-available project for generating custom, 3D-printable keycaps for mechanical keyboards, including standard multicolor and LED shine-through designs.
 
 I own two mechanical keyboards and have never been fully satisfied with the replacement keycaps available for them. I started this project to create consistent, custom keycap sets with well-illuminated legends and matching filament colors across each keyboard.
 
@@ -106,4 +106,9 @@ The long-term goal is to achieve commercial-quality shine-through illumination u
 
 ## License
 
-The original project models, scripts, and documentation are released under the [MIT License](LICENSE). Included third-party assets retain their respective licenses.
+New project material is offered under a [dual licensing policy](LICENSE):
+
+- **Personal and noncommercial use:** Free for individual hobbyists, education, and noncommercial projects, including printing and sharing keycaps for noncommercial use.
+- **Commercial use:** Requires a separate written commercial license from Stuart Wells. [Contact the author](https://github.com/stuartwells4) to discuss terms.
+
+The change is prospective. Previously released MIT-licensed material retains its original [MIT License](LICENSE-MIT), including the existing main-branch and white-legend experiment versions. Included third-party assets retain their respective licenses. The new noncommercial terms are source-available, not open source.

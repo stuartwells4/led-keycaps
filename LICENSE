@@ -1,21 +1,72 @@
-MIT License
+LED Keycaps Dual Licensing Policy
+Effective January 1, 2027
 
-Copyright (c) 2026 Stuart Wells
+Copyright (c) 2026-2027 Stuart Wells
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This project offers two licensing options for original material owned by
+Stuart Wells and first released under this policy: (1) the free personal,
+noncommercial license below, or (2) a separate written commercial license.
+This is a source-available, noncommercial license, not an open-source
+license for the newly licensed material.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. Personal and noncommercial license
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Subject to these terms, permission is granted, free of charge, to any
+recipient to use, reproduce, modify, and redistribute the covered software,
+design files, models, and documentation for personal, hobbyist, educational,
+or other noncommercial purposes. Recipients may generate, manufacture,
+and use physical keycaps from the covered designs for noncommercial
+purposes, and may share such keycaps without commercial compensation.
+
+Redistributions of covered material, including modified versions, must retain
+this license, applicable copyright notices, and third-party notices. Any
+recipient exercising rights under this license must comply with its terms.
+
+2. Commercial licensing
+
+Commercial use is not permitted under the free noncommercial license.
+Commercial use includes manufacturing, marketing, distributing, or
+selling products for commercial advantage or monetary compensation;
+offering paid services using the covered material; and using it in
+commercial products or business operations.
+
+Commercial rights may be obtained under a separate written agreement
+with the rights holder. Contact Stuart Wells through the GitHub profile
+https://github.com/stuartwells4 to discuss commercial licensing.
+
+3. Scope of rights and patent rights
+
+To the extent the rights holder controls patent claims necessarily infringed
+by exercising the permissions in Section 1, a limited, nonexclusive,
+royalty-free license under those claims is granted solely for the
+noncommercial activities expressly permitted by Section 1. No commercial
+patent license or other patent rights are granted by this policy.
+All other rights, including commercial rights and trademark rights, are
+reserved. No third-party intellectual property rights are granted here.
+
+4. Previously released material and third-party assets
+
+This policy is prospective. It does not revoke, restrict, or supersede
+rights previously granted under the MIT License or any other applicable
+license. Material previously released under the MIT License remains
+available under that license, including the versions at commits
+6bd0a5d944d15a37d7e856dfe4bf50e7e6c4acc2 (main) and
+17c7875093dd1a50b3aca6c949eed33e3e6f36d9 (white legend experiment).
+The original MIT license is preserved in LICENSE-MIT.
+
+If a file contains both previously MIT-licensed material and new material,
+the MIT license continues to apply to the previously released portions;
+this policy applies to newly released original portions unless expressly
+licensed otherwise. Third-party components and assets remain governed by
+their own licenses. Nothing here limits rights independently granted by
+those licenses or rights under GitHub's applicable terms of service.
+
+5. Disclaimer
+
+THE COVERED MATERIAL IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES,
+OR OTHER LIABILITY ARISING FROM, OUT OF, OR IN CONNECTION WITH THE
+MATERIAL OR ITS USE, WHETHER IN CONTRACT, TORT, OR OTHERWISE, TO THE
+MAXIMUM EXTENT PERMITTED BY LAW.
