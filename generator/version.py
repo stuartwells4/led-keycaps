@@ -2,4 +2,4 @@
 # SPDX-License-Identifier: MIT
 """Generator version shared by both command-line entry points."""
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"

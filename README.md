@@ -98,7 +98,7 @@ Always inspect the generated 3MF in Bambu Studio and test-print a sample before 
 
 ## Project Status
 
-The project has released v1.1.0 which adds experimental intermediate and longer keycap sizes.
+The project has released v1.2.0 which adds experimental intermediate and longer keycap sizes.
 
 The reference optical architecture and blank keycap models have been established. Current development focuses on automated keycap generation, usability, and continued print validation. The generator has passed geometric regression tests across all 13 size and orientation configurations in both profiles; slicer behavior, physical fit, and illumination should still be verified for newly generated keys.
 
