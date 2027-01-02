@@ -5,6 +5,7 @@
   "description": "Editable 76-key ErgoDox EZ example. Mixed LED alpha/symbol keys and standard modifiers with Bootstrap SVG icons. Example legends, not a firmware keymap.",
   "expected_keys": 76,
   "defaults": {
+    "stem_slot_adjust": 0.0,
     "mode": "led",
     "size": "1U",
     "optical_mask": true,

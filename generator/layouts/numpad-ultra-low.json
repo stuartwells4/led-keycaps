@@ -5,6 +5,7 @@
   "description": "26-key XDA Ultra Low LED numpad with macro keys, SVG symbol row, numeric cluster, wide 0, vertical + and return-arrow Enter.",
   "expected_keys": 26,
   "defaults": {
+    "stem_slot_adjust": 0.0,
     "profile": "xda-ultra-low",
     "mode": "led",
     "size": "1U",

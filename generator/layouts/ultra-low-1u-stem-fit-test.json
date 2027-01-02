@@ -2,9 +2,10 @@
   "$schema": "layout.schema.json",
   "schema_version": 1,
   "name": "ultra-low-1u-stem-fit-test",
-  "description": "Compare the original 1.296 mm MX cross-slot with the experimental 1.26 mm cross-slot using identical XDA Ultra Low 1U LED keycaps.",
+  "description": "Compare the original 1.296 mm MX cross-slot with a -0.04 mm runtime adjustment (1.256 mm above layer 30) using identical XDA Ultra Low 1U LED keycaps.",
   "expected_keys": 2,
   "defaults": {
+    "stem_slot_adjust": 0.0,
     "profile": "xda-ultra-low",
     "mode": "led",
     "size": "1U",
@@ -22,7 +23,7 @@
       "rows": [
         [
           {"id": "original-1p296mm", "legend": "7"},
-          {"id": "experimental-1p26mm", "legend": "7", "template": "../templates/xda-ultra-low/led/1U-stem-1.26mm.3mf"}
+          {"id": "experimental-1p256mm", "legend": "7", "stem_slot_adjust": -0.04}
         ]
       ]
     }

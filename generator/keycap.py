@@ -27,7 +27,7 @@ from shapely.ops import polygonize, unary_union
 from shapely import make_valid
 
 from profiles import (DEFAULT_PROFILE, PROFILES, SIZES, LEGEND_SURFACE_THICKNESSES,
-                      LEGEND_SURFACE_FILAMENTS, default_led_template, default_standard_stl)
+                      LEGEND_SURFACE_FILAMENTS, STEM_SLOT_ADJUSTMENTS, default_led_template, default_standard_stl)
 from version import __version__
 
 HOME = Path(__file__).resolve().parent
@@ -650,6 +650,128 @@ def check_face_down(body):
             "Use --flip-stl if the face is at the top, or reorient it first.")
 
 
+# Straight MX cross sockets are identified from their actual opening geometry.
+# All bundled profiles use 12-corner, axis-aligned cross bores. For a custom
+# blank with different geometry, an active adjustment must fail rather than
+# damage a tapered, rotated, or otherwise unsupported socket.
+def mx_cross_sections(solid, z):
+    """Return the recognized MX cross holes at a horizontal section."""
+    result = []
+    for ring in solid.slice(z).to_polygons():
+        if len(ring) < 3:
+            continue
+        poly = Polygon(ring)
+        if not poly.is_valid or poly.exterior.is_ccw or not 3 < poly.area < 20:
+            continue
+        poly = poly.simplify(0.00002, preserve_topology=True)
+        corners = np.asarray(poly.exterior.coords)[:-1]
+        if len(corners) != 12:
+            continue
+
+        def planes(values):
+            groups = []
+            for value in sorted(values):
+                if groups and value - groups[-1][-1] < 0.00002:
+                    groups[-1].append(value)
+                else:
+                    groups.append([value])
+            return np.array([np.mean(group) for group in groups])
+
+        x, y = planes(corners[:, 0]), planes(corners[:, 1])
+        if len(x) != 4 or len(y) != 4:
+            continue
+        if not (3.4 <= x[3]-x[0] <= 5.0 and 3.4 <= y[3]-y[0] <= 5.0 and
+                0.8 <= x[2]-x[1] <= 1.7 and 0.8 <= y[2]-y[1] <= 1.7 and
+                abs((x[3]+x[0])-(x[2]+x[1])) <= 0.3 and
+                abs((y[3]+y[0])-(y[2]+y[1])) <= 0.3):
+            continue
+        cross = mx_cross_polygon(x, y)
+        if cross.symmetric_difference(poly).area <= 0.0001:
+            result.append((x, y, cross, corners))
+    return result
+
+
+def mx_cross_polygon(x, y):
+    """Build a cross while keeping its outer arm-tip lengths independent."""
+    return box(x[0], y[1], x[3], y[2]).union(box(x[1], y[0], x[2], y[3]))
+
+
+def adjust_stem_slot(body, adjustment, mode, expected_count=None):
+    """Change straight MX cross-slot widths, preserving all other geometry.
+
+    LED mode changes only Z >= 3.0 (after layer 30); standard mode changes
+    the full recognized socket. Zero skips all geometry work. The original
+    cross center, tip lengths, stem exterior, and socket floor are unchanged.
+    """
+    require(adjustment in STEM_SLOT_ADJUSTMENTS,
+            "Stem slot adjustment must be -0.10 to +0.10 mm in 0.01 mm increments.")
+    if adjustment == 0:
+        return body
+    require(mode in ("led", "standard"), "Invalid stem adjustment mode.")
+    solid = to_manifold(body, "Original stem body")
+    top = float(body.bounds[1, 2])
+    sockets = mx_cross_sections(solid, top - 0.05)
+    require(sockets and (expected_count is None or len(sockets) == expected_count),
+            "Stem adjustment requires straight, axis-aligned MX cross sockets at the "
+            "blank's opening; expected the reference number of sockets.")
+    result = solid
+    expected_delta = 0.0
+    for x, y, original, corners in sockets:
+        # All 12 corner walls must run from the same floor to the opening.
+        # Exact vertex Z values avoid cutting a few microns into the floor.
+        lows, highs = [], []
+        for cx, cy in corners:
+            v = body.vertices[(abs(body.vertices[:, 0]-cx) < 0.0001) &
+                              (abs(body.vertices[:, 1]-cy) < 0.0001)]
+            require(len(v), "Stem adjustment could not resolve the socket walls.")
+            lows.append(v[:, 2].min())
+            highs.append(v[:, 2].max())
+        require(np.ptp(lows) < 0.0001 and np.ptp(highs) < 0.0001 and
+                abs(max(highs)-top) < 0.0001,
+                "Stem adjustment requires a straight socket with a flat floor and opening.")
+        floor = float(max(lows))
+        require(top-floor > 1.0, "Stem adjustment requires a socket deeper than 1 mm.")
+        start = max(floor, 3.0) if mode == "led" else floor
+        require(top-start > 0.01, "Stem adjustment has no body-colored socket region.")
+
+        # Verify that the entire bore is empty and surrounded by material,
+        # not just its top slice. The guard extends 0.12 mm into the walls,
+        # more than the maximum 0.05 mm per-wall adjustment.
+        guard = original.buffer(0.12, join_style="mitre")
+        core = to_manifold(prism(original, floor+0.0005, top-0.0005), "MX socket core")
+        wall = to_manifold(prism(guard.difference(original), floor+0.0005, top-0.0005),
+                           "MX socket wall guard")
+        require(abs((solid ^ core).volume()) < 0.0002 and
+                abs((wall-solid).volume()) < 0.0002,
+                "Stem adjustment cannot safely fit a tapered or obstructed socket.")
+
+        # A total width change is distributed symmetrically between opposing
+        # slot walls; the two outer tip coordinates on each axis are fixed.
+        x_new, y_new = x.copy(), y.copy()
+        for axis in (x_new, y_new):
+            axis[1] -= adjustment/2
+            axis[2] += adjustment/2
+        changed = mx_cross_polygon(x_new, y_new)
+        expected_delta += (original.area-changed.area)*(top-start)
+        if adjustment < 0:
+            # Overlap a small amount of the existing solid to avoid an
+            # unreliable coplanar-only union along the original wall.
+            fill = to_manifold(prism(guard.difference(changed), start, top), "Tighter stem")
+            result += fill
+        else:
+            cut = to_manifold(prism(changed, start, top+0.02), "Looser stem")
+            result -= cut
+
+    require(result.status() == mf.Error.NoError and len(result.decompose()) == len(solid.decompose()),
+            "Stem adjustment disconnected the body or failed the mesh Boolean.")
+    require(abs((result.volume()-solid.volume())-expected_delta) < 0.001,
+            "Stem adjustment changed material outside the expected socket volume.")
+    adjusted = from_manifold(result, "Adjusted stem body")
+    require(np.allclose(adjusted.bounds, body.bounds, rtol=0, atol=0.00001),
+            "Stem adjustment changed the external keycap bounds.")
+    return adjusted
+
+
 def partition(body, geom, depth):
     """True body/legend partition: legend follows the original curved outer surface."""
     require(depth > 0 and depth <= 1.5, "Legend depth must be > 0 and <= 1.5 mm.")
@@ -716,6 +838,9 @@ def generate(args):
                                           args.max_width if args.max_width is not None else 1)),
             "Numeric arguments must be finite.")
     require(args.mask_margin >= 0, "Mask margin must be nonnegative.")
+    stem_adjustment = getattr(args, "stem_slot_adjust", 0.0)
+    require(stem_adjustment in STEM_SLOT_ADJUSTMENTS,
+            "Stem slot adjustment must be -0.10 to +0.10 mm in 0.01 mm increments.")
     surface_thickness = getattr(args, "legend_surface_thickness", 0.0)
     surface_slot = getattr(args, "legend_surface_filament", 4)
     require(surface_thickness in LEGEND_SURFACE_THICKNESSES,
@@ -778,6 +903,16 @@ def generate(args):
             new_mask = prism(valid_poly(mask_area), *mask.bounds[:, 2])
             project.replace(project.components[mask_i], project.parts[mask_i], new_mask)
             meta(project.parts[mask_i], "name", "Black optical mask - 0.2 mm (layers 5-6) - legend openings")
+    if stem_adjustment:
+        if args.mode == "led":
+            require(all(project.read(i).bounds[1, 2] <= 3.00001 for i in range(1, len(project.parts))),
+                    "Stem adjustment expects the optical geometry to end at layer 30 (Z=3 mm).")
+        # All bundled 2U-family models have a center cross and two end crosses;
+        # the shorter sizes have one. Custom inputs may have a different count.
+        bundled = (args.stl is None and
+                   (args.template is None or template == default_led_template(profile, args.size).resolve()))
+        expected_count = (3 if args.size.startswith("2") else 1) if bundled else None
+        body = adjust_stem_slot(body, stem_adjustment, args.mode, expected_count)
     cut, legend = partition(body, geom, depth)
     if args.mode == "led":
         # Ensure a continuous legend path into the spreading layer.
@@ -826,6 +961,8 @@ def parser():
     p0.add_argument("--height", type=float, default=3.5, help="Nominal legend height before expansion (mm).")
     p0.add_argument("--legend-expand", type=float, default=0.0,
                     help="Outward offset of the final legend outline per edge (mm); thickens strokes.")
+    p0.add_argument("--stem-slot-adjust", type=float, choices=STEM_SLOT_ADJUSTMENTS, default=0.0,
+                    help="Total MX slot-width delta in mm (-0.10 tighter to +0.10 looser, 0.01 mm steps); LED above layer 30 only.")
     p0.add_argument("--legend-surface-thickness", type=float, choices=LEGEND_SURFACE_THICKNESSES,
                     default=0.0, help="Experimental LED-only white surface layer (mm): 0 disabled, 0.1 one layer, 0.2 two layers.")
     p0.add_argument("--legend-surface-filament", type=int, choices=LEGEND_SURFACE_FILAMENTS,

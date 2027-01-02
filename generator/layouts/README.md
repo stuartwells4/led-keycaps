@@ -203,6 +203,7 @@ across all sections, including on case-insensitive filesystems.
 | `template` | Custom compatible blank 3MF; also supplies the printing profile. |
 | `flip_stl` | Boolean to flip an upside-up STL 180° about Y. |
 | `height` | Nominal legend height in millimeters, before expansion. |
+| `stem_slot_adjust` | Signed total MX cross-slot width change (mm), -0.10 to +0.10 in 0.01 increments; default 0.0. |
 | `legend_expand` | Nonnegative outward offset of the final outline per edge (mm); default 0.0. |
 | `legend_surface_thickness` | Experimental LED-only legend surface in mm: 0 (disabled), 0.1, or 0.2. |
 | `legend_surface_filament` | White surface slot 4 (default) or 3 only when the LED mask is omitted. |
@@ -222,6 +223,41 @@ All generator settings from `mode` onward may be used in the global
 `stl`, `template`, `font`, `max_width`, `depth` and the four shift controls, set the per-key value to
 `null` to clear the inherited value and use the engine default. The special
 `id`, `legend`, `shift_legend`, `svg`, and `enabled` fields are per-key only.
+
+### Experimental stem-fit adjustment
+
+All bundled layouts default to `"stem_slot_adjust": 0.0` to preserve the
+reference stem fit. Set the field in the layout's `defaults` to change the
+fit of all keys, or override it on individual keys. For example, add this
+field to the existing numpad 7 key:
+
+```json
+{
+  "id": "num-7",
+  "legend": "7",
+  "stem_slot_adjust": -0.04
+}
+```
+
+Negative values tighten the socket; positive values loosen it. The value is
+the total width change in millimeters, accepted in 0.01 mm steps from
+-0.10 to +0.10. A value of -0.04 changes a 1.296 mm reference slot to
+1.256 mm (approximately 1.26 mm), moving each wall inward by 0.02 mm.
+LED keys are adjusted only at and above Z = 3.0 mm (layer 30); standard
+keys are adjusted throughout the straight socket. The optical structures
+and external stem dimensions are preserved.
+
+Alternatively, override the setting for only the selected keys at generation
+time (this does not edit the JSON):
+
+```bash
+python generate_layout.py layouts/numpad-ultra-low.json \
+  --only num-7 num-8 --stem-slot-adjust -0.04 --output-dir out/stem-fit
+```
+
+The [stem-fit comparison layout](ultra-low-1u-stem-fit-test.json) includes
+a baseline and a -0.04 mm comparison key. Check fit with a small printed
+sample before changing an entire layout.
 
 ### Experimental white legend surface
 

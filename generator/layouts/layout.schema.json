@@ -154,6 +154,12 @@
           "default": 0.0,
           "description": "Outward offset per edge of the final legend outline (mm), applied after sizing; zero preserves the original outline."
         },
+        "stem_slot_adjust": {
+          "type": "number",
+          "enum": [-0.10, -0.09, -0.08, -0.07, -0.06, -0.05, -0.04, -0.03, -0.02, -0.01, 0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.10],
+          "default": 0.0,
+          "description": "Total MX cross-slot width adjustment in mm: negative tighter, positive looser. LED mode adjusts only Z >= 3 mm; standard mode adjusts the full straight socket."
+        },
         "legend_surface_thickness": {
           "type": "number",
           "enum": [0, 0.1, 0.2],
@@ -403,6 +409,12 @@
           "minimum": 0,
           "default": 0.0,
           "description": "Outward offset per edge of the final legend outline (mm), applied after sizing; zero preserves the original outline."
+        },
+        "stem_slot_adjust": {
+          "type": "number",
+          "enum": [-0.10, -0.09, -0.08, -0.07, -0.06, -0.05, -0.04, -0.03, -0.02, -0.01, 0.0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.10],
+          "default": 0.0,
+          "description": "Total MX cross-slot width adjustment in mm: negative tighter, positive looser. LED mode adjusts only Z >= 3 mm; standard mode adjusts the full straight socket."
         },
         "legend_surface_thickness": {
           "type": "number",

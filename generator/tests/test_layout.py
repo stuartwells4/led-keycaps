@@ -42,7 +42,7 @@ class FakeEngine:
                       "template", "stl", "output", "height", "max-width", "gap",
                       "x", "y", "rotate", "depth", "mask-margin",
                       "shift-x", "shift-y", "shift-height", "shift-rotate", "legend-expand",
-                      "legend-surface-thickness", "legend-surface-filament"):
+                      "legend-surface-thickness", "legend-surface-filament", "stem-slot-adjust"):
             p.add_argument("--" + field)
         for field in ("no-mask", "force", "flip-stl"):
             p.add_argument("--" + field, action="store_true")
@@ -243,6 +243,40 @@ class LayoutTests(unittest.TestCase):
             self.assertEqual(overrides[0].options["legend_surface_filament"], 3)
             with self.assertRaisesRegex(gl.LayoutError, "requires optical_mask=false"):
                 gl.plan(layout, Path(tmp) / "bad", surface_filament_override=3)
+
+    def test_stem_slot_adjust_inheritance_dispatch_and_override(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = sample([
+                {"id": "a", "legend": "A"},
+                {"id": "b", "legend": "B", "stem_slot_adjust": 0.0},
+                {"id": "c", "legend": "C", "mode": "standard", "stem_slot_adjust": 0.1},
+                {"id": "d", "legend": "D", "stem_slot_adjust": -0.1},
+            ], {"mode": "led", "stem_slot_adjust": -0.04})
+            layout = gl.load_layout(write_layout(tmp, data))
+            jobs = gl.plan(layout, Path(tmp) / "out")
+            self.assertEqual([j.options["stem_slot_adjust"] for j in jobs], [-0.04, 0.0, 0.1, -0.1])
+            self.assertIn("--stem-slot-adjust=-0.04", jobs[0].argv)
+            self.assertEqual(gl.manifest_row(jobs[2], "generated")["stem_slot_adjust"], 0.1)
+            with redirect_stdout(io.StringIO()):
+                engine = FakeEngine(fail="never")
+                results = gl.run_jobs(jobs, engine)
+            self.assertTrue(all(r["status"] == "generated" for r in results))
+            self.assertEqual([a.stem_slot_adjust for a in engine.calls], ["-0.04", "0.0", "0.1", "-0.1"])
+            overrides = gl.plan(layout, Path(tmp) / "overrides", stem_slot_adjust_override=0.01)
+            self.assertEqual([j.options["stem_slot_adjust"] for j in overrides], [0.01]*4)
+            args = gl.parser().parse_args([str(layout.path), "--stem-slot-adjust", "-0.04"])
+            self.assertEqual(args.stem_slot_adjust, -0.04)
+            with self.assertRaisesRegex(gl.LayoutError, "stem slot"):
+                gl.plan(layout, Path(tmp) / "bad", stem_slot_adjust_override=0.015)
+
+    def test_stem_slot_adjust_default_and_invalid(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            layout = gl.load_layout(write_layout(tmp, sample([{"id": "a", "legend": "A"}])))
+            self.assertEqual(gl.plan(layout, Path(tmp) / "out")[0].options["stem_slot_adjust"], 0.0)
+        for val in [-0.11, 0.11, 0.005, -0.036, None, True, "0.04", float("nan")]:
+            with self.subTest(value=val), tempfile.TemporaryDirectory() as tmp:
+                with self.assertRaisesRegex(gl.LayoutError, "stem_slot_adjust"):
+                    gl.load_layout(write_layout(tmp, sample([{"id": "a", "legend": "A", "stem_slot_adjust": val}])))
 
     def test_invalid_legend_surface_options(self):
         for name, vals in (("legend_surface_thickness", [-0.1, 0.05, 0.3, None, True, "0.1"]),

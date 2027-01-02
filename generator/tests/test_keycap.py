@@ -110,6 +110,90 @@ class GeneratorTests(unittest.TestCase):
                 ["--profile", "xda-ultra-low", "--mode", "led", "--size", "2U-wide", "--legend", "0", "--no-mask"])
             self.assertFalse(any(n.startswith("Black optical mask") for n in parts))
 
+    def test_stem_slot_adjust_geometry(self):
+        # Representative one- and three-socket templates, both profiles,
+        # LED and standard modes, with tightening and loosening.
+        for profile, size, mode, delta in (
+                ("xda-ultra-low", "1U", "led", -0.04),
+                ("xda-ultra-low", "2U-wide", "led", 0.10),
+                ("xda", "2U", "led", -0.10),
+                ("xda-ultra-low", "1U", "standard", 0.10),
+                ("xda", "1.5U-wide", "standard", -0.01)):
+            with self.subTest(profile=profile, size=size, mode=mode, delta=delta):
+                src = k.Project(k.default_led_template(profile, size)).body
+                count = 3 if size.startswith("2") else 1
+                self.assertIs(k.adjust_stem_slot(src, 0.0, mode), src)
+                out = k.adjust_stem_slot(src, delta, mode, count)
+                self.assertTrue(np.allclose(src.bounds, out.bounds, rtol=0, atol=1e-5))
+                old = k.to_manifold(src, "original")
+                new = k.to_manifold(out, "adjusted")
+                z = src.bounds[1, 2] - 0.05
+
+                def sections(m, height):
+                    return sorted(k.mx_cross_sections(m, height),
+                                  key=lambda a: (a[0][0], a[1][0]))
+
+                a, b = sections(old, z), sections(new, z)
+                self.assertEqual(len(a), count)
+                self.assertEqual(len(b), count)
+                for (x, y, *_), (nx, ny, *_) in zip(a, b):
+                    for orig, changed in ((x, nx), (y, ny)):
+                        expected = orig.copy()
+                        expected[1] -= delta/2
+                        expected[2] += delta/2
+                        self.assertTrue(np.allclose(expected, changed, rtol=0, atol=1e-5))
+                if profile == "xda-ultra-low":
+                    a, b = sections(old, 2.9), sections(new, 2.9)
+                    for (x, y, *_), (nx, ny, *_) in zip(a, b):
+                        self.assertAlmostEqual(nx[2]-nx[1], x[2]-x[1] + (0 if mode=="led" else delta), places=5)
+                        self.assertAlmostEqual(ny[2]-ny[1], y[2]-y[1] + (0 if mode=="led" else delta), places=5)
+                if mode == "led":
+                    x0, y0, _ = src.bounds[0]
+                    x1, y1, _ = src.bounds[1]
+                    region = k.to_manifold(k.prism(k.box(x0-1, y0-1, x1+1, y1+1), -0.01, 3.0), "optical region")
+                    a, b = old ^ region, new ^ region
+                    self.assertLess(abs((a-b).volume()) + abs((b-a).volume()), 1e-5)
+
+    def test_stem_slot_adjust_generated_led_parts_and_zero(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            args = ["--profile", "xda-ultra-low", "--mode", "led", "--size", "1U", "--legend", "7", "--height", "4"]
+            base, settings = self.run_generator(tmp, "base", args)
+            zero, unchanged = self.run_generator(tmp, "zero", [*args, "--stem-slot-adjust", "0.0"])
+            adjusted, new_settings = self.run_generator(tmp, "tight", [*args, "--stem-slot-adjust", "-0.04"])
+            self.assertEqual(settings, unchanged)
+            self.assertEqual(settings, new_settings)
+            self.assertEqual(set(base), set(adjusted))
+            for name, (mesh, slot, kind) in base.items():
+                for parts in (zero, adjusted):
+                    other, oslot, okind = parts[name]
+                    self.assertEqual((slot, kind), (oslot, okind))
+                    if parts is zero or name != "Body - legend pocket":
+                        if not (np.array_equal(mesh.vertices, other.vertices)
+                                and np.array_equal(mesh.faces, other.faces)):
+                            # A fresh boolean operation can retriangulate an
+                            # identical solid, so compare occupied volume.
+                            a = k.to_manifold(mesh, name)
+                            b = k.to_manifold(other, name)
+                            self.assertLess(abs((a-b).volume()) + abs((b-a).volume()), 1e-5, name)
+            body = adjusted["Body - legend pocket"][0]
+            sections = k.mx_cross_sections(k.to_manifold(body, "tight socket"), 5.9)
+            self.assertEqual(len(sections), 1)
+            x, y, *_ = sections[0]
+            self.assertAlmostEqual(x[2]-x[1], 1.256, places=5)
+            self.assertAlmostEqual(y[2]-y[1], 1.256, places=5)
+            # The deep part of the LED socket keeps the original fit.
+            x, y, *_ = k.mx_cross_sections(k.to_manifold(body, "tight socket"), 2.9)[0]
+            self.assertAlmostEqual(x[2]-x[1], 1.296, places=5)
+            self.assertAlmostEqual(y[2]-y[1], 1.296, places=5)
+
+    def test_stem_slot_reject_invalid_adjustment_and_unknown_geometry(self):
+        body = k.Project(k.default_led_template("xda-ultra-low", "1U")).body
+        for a in (-0.11, 0.11, 0.005, -0.036):
+            with self.subTest(adjustment=a), self.assertRaisesRegex(ValueError, "0.01 mm increments"):
+                k.adjust_stem_slot(body, a, "led")
+        with self.assertRaisesRegex(ValueError, "straight, axis-aligned"):
+            k.adjust_stem_slot(k.trimesh.creation.box(extents=[10,10,6]), -0.04, "standard")
+
     def test_legend_surface_material_partition(self):
         cases = (
             ("masked-text", ["--legend", "A", "--height", "4"], 0.1, 4),

@@ -55,7 +55,7 @@ The LED templates preserve the following features:
 - Y-shaped transparent internal light guide.
 - 1.2 mm spreading layer at Z = 0.6–1.8 mm.
 - Layer 30 optimization (clear stem material through Z = 3.0 mm).
-- Solid opaque corners, original shell, stem tolerance, and supported stem orientation.
+- Solid opaque corners, original shell, reference stem tolerance (unless adjusted), and supported stem orientation.
 - 0.2 mm optical mask at Z = 0.4–0.6 mm (nominal layers 5–6 at 0.1 mm).
 - Openings in the mask follow the exact legend outline with 0.10 mm clearance.
 - Reused 3-slot PETG Bambu profile, including 0.2 mm nozzle and 0.1 mm initial/regular layers.
@@ -143,6 +143,7 @@ selection, selected keys, per-key overrides, and further layout customization.
 | `--font PATH` | Custom TTF or OTF font |
 | `--svg PATH` | Filled outline paths instead of text |
 | `--height MM` | Nominal outline height before expansion (default 3.5 mm) |
+| `--stem-slot-adjust MM` | Signed total MX cross-slot width adjustment, -0.10 to +0.10 mm in 0.01 mm steps (default 0.0) |
 | `--legend-expand MM` | Outward offset of the final outline per edge (default 0.0 mm) |
 | `--legend-surface-thickness MM` | Experimental LED-only white top of legend: 0 (disabled), 0.1 (one layer) or 0.2 (two layers) |
 | `--legend-surface-filament N` | White surface slot 4 (default), or slot 3 only with `--no-mask` |
@@ -159,6 +160,43 @@ selection, selected keys, per-key overrides, and further layout customization.
 | `--force` | Explicitly replace an existing output file |
 
 The tool mirrors X automatically for the face-down print orientation (north remains +Y), so letters read correctly when the cap is installed. It honors interior holes in letters such as A, O, 8, and &. Paired legends are horizontal by default. The text renderer handles basic glyph placement and advances, not complex-script shaping or kerning.
+
+### Experimental stem-fit adjustment
+
+Use `--stem-slot-adjust` to compensate for variation in MX switches, filament
+and printing tolerances without changing the keycap's exterior or scaling its
+stem. The default of `0.0` preserves the source geometry. Values from
+`-0.10` to `+0.10` mm are accepted in 0.01 mm increments.
+
+- Negative values narrow both cross-slot arms (tighter fit).
+- Positive values widen both arms (looser fit).
+- The adjustment is the total width change, not the change per wall. For
+  example, `-0.04` moves each opposing wall inward by 0.02 mm, changing the
+  reference 1.296 mm slot to approximately 1.26 mm.
+- LED keycaps are adjusted only at and above Z = 3.0 mm (the layer-30
+  transition in the face-down print). The deeper socket, optical structures,
+  mask and legend retain their original geometry. The unmodified portion
+  may still limit fit when a positive adjustment is used.
+- Standard keycaps are adjusted along the full straight socket depth.
+  The operation supports the straight, axis-aligned MX crosses in the
+  bundled XDA and XDA Ultra Low templates, including the end sockets of
+  multi-stem models. Unsupported socket geometry is rejected rather than
+  guessed.
+
+For an Ultra Low reference key with a tighter fit:
+
+```bash
+python keycap.py --mode led --profile xda-ultra-low --size 1U \
+  --legend 7 --height 4 --stem-slot-adjust -0.04 -o 7-tight.3mf
+```
+
+Use the [stem-fit comparison layout](layouts/ultra-low-1u-stem-fit-test.json)
+to generate baseline and adjusted keys, or set
+[`stem_slot_adjust` per key](layouts/README.md#experimental-stem-fit-adjustment)
+in a normal keyboard layout. The earlier static full-depth experimental
+1U template is separate from the adjustment described here. Print a small
+sample before applying a new tolerance to a complete keyboard: the generated
+dimensions do not guarantee the actual fit after printing.
 
 ### Legend stroke thickness (build-plate compensation)
 

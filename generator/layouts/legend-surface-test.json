@@ -5,6 +5,7 @@
   "description": "Experimental white LED legend comparison: clear control, 0.1 mm and 0.2 mm white surface over identical clear optical paths.",
   "expected_keys": 3,
   "defaults": {
+    "stem_slot_adjust": 0.0,
     "mode": "led",
     "profile": "xda",
     "size": "1U",
