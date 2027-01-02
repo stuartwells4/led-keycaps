@@ -41,7 +41,8 @@ class FakeEngine:
         for field in ("mode", "size", "profile", "legend", "shift-legend", "svg", "font",
                       "template", "stl", "output", "height", "max-width", "gap",
                       "x", "y", "rotate", "depth", "mask-margin",
-                      "shift-x", "shift-y", "shift-height", "shift-rotate", "legend-expand"):
+                      "shift-x", "shift-y", "shift-height", "shift-rotate", "legend-expand",
+                      "legend-surface-thickness", "legend-surface-filament"):
             p.add_argument("--" + field)
         for field in ("no-mask", "force", "flip-stl"):
             p.add_argument("--" + field, action="store_true")
@@ -214,6 +215,42 @@ class LayoutTests(unittest.TestCase):
                           {"legend_expand": 0.05})
             with self.assertRaisesRegex(gl.LayoutError, "max_width must exceed"):
                 gl.plan(gl.load_layout(write_layout(tmp, data)), tmp)
+
+    def test_surface_layer_inheritance_and_overrides(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = sample([
+                {"id": "a", "legend": "A"},
+                {"id": "b", "legend": "B", "legend_surface_thickness": 0.0},
+                {"id": "c", "legend": "C", "mode": "standard"},
+                {"id": "d", "legend": "D", "optical_mask": False, "legend_surface_filament": 3},
+            ], {"mode": "led", "legend_surface_thickness": 0.1})
+            layout = gl.load_layout(write_layout(tmp, data))
+            jobs = gl.plan(layout, Path(tmp) / "out")
+            self.assertEqual([j.options["legend_surface_thickness"] for j in jobs], [0.1, 0.0, 0.0, 0.1])
+            self.assertIn("--legend-surface-thickness=0.1", jobs[0].argv)
+            self.assertIn("--legend-surface-filament=4", jobs[0].argv)
+            self.assertIn("--legend-surface-filament=3", jobs[3].argv)
+            self.assertEqual(gl.manifest_row(jobs[0], "generated")["legend_surface_filament"], 4)
+            self.assertIsNone(gl.manifest_row(jobs[2], "generated")["legend_surface_filament"])
+            with redirect_stdout(io.StringIO()):
+                engine = FakeEngine(fail="never")
+                results = gl.run_jobs(jobs, engine)
+            self.assertTrue(all(r["status"] == "generated" for r in results))
+            self.assertEqual([a.legend_surface_thickness for a in engine.calls], ["0.1", "0.0", "0.0", "0.1"])
+            overrides = gl.plan(layout, Path(tmp) / "overrides", no_mask=True,
+                                surface_thickness_override=0.2, surface_filament_override=3)
+            self.assertEqual([j.options["legend_surface_thickness"] for j in overrides], [0.2, 0.2, 0.0, 0.2])
+            self.assertEqual(overrides[0].options["legend_surface_filament"], 3)
+            with self.assertRaisesRegex(gl.LayoutError, "requires optical_mask=false"):
+                gl.plan(layout, Path(tmp) / "bad", surface_filament_override=3)
+
+    def test_invalid_legend_surface_options(self):
+        for name, vals in (("legend_surface_thickness", [-0.1, 0.05, 0.3, None, True, "0.1"]),
+                           ("legend_surface_filament", [1, 2, 5, 4.0, None, True, "4"])):
+            for val in vals:
+                with self.subTest(name=name, value=val), tempfile.TemporaryDirectory() as tmp:
+                    with self.assertRaisesRegex(gl.LayoutError, name):
+                        gl.load_layout(write_layout(tmp, sample([{"id": "a", "legend": "A", name: val}])))
 
     def test_invalid_shift_options(self):
         for fields, error in [

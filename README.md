@@ -1,6 +1,6 @@
 # LED Keycaps
 
-An open-source project for generating custom, 3D-printable keycaps for mechanical keyboards, including standard multicolor and LED shine-through designs.
+A source-available project for generating custom, 3D-printable keycaps for mechanical keyboards, including standard multicolor and LED shine-through designs.
 
 I own two mechanical keyboards and have never been fully satisfied with the replacement keycaps available for them. I started this project to create consistent, custom keycap sets with well-illuminated legends and matching filament colors across each keyboard.
 
@@ -21,6 +21,8 @@ The Python-based keycap generator creates printable, multicolor 3MF files from b
 **Print a plain blank without Python:** Download a standalone, face-down STL from [XDA standard blanks](generator/templates/standard/) or [XDA Ultra Low standard blanks](generator/templates/xda-ultra-low/standard/). All 13 size/orientation configurations are available for each profile. Import the STL into your slicer as a single-material part; it contains no optical components or legend.
 
 **[Get started with the Keycap Generator](generator/README.md)** — installation, dependencies, command-line options, and examples.
+
+**Experimental:** [White legend surface layer](generator/README.md#experimental-white-legend-surface-led-onoff-visibility) for LED-off visibility, with a three-key print comparison. Disabled by default; illumination and physical printing have not been validated.
 
 ### Generate a keyboard layout
 
@@ -104,4 +106,9 @@ The long-term goal is to achieve commercial-quality shine-through illumination u
 
 ## License
 
-The original project models, scripts, and documentation are released under the [MIT License](LICENSE). Included third-party assets retain their respective licenses.
+New project material is offered under a [dual licensing policy](LICENSE):
+
+- **Personal and noncommercial use:** Free for individual hobbyists, education, and noncommercial projects, including printing and sharing keycaps for noncommercial use.
+- **Commercial use:** Requires a separate written commercial license from Stuart Wells. [Contact the author](https://github.com/stuartwells4) to discuss terms.
+
+

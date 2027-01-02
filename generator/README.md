@@ -144,6 +144,8 @@ selection, selected keys, per-key overrides, and further layout customization.
 | `--svg PATH` | Filled outline paths instead of text |
 | `--height MM` | Nominal outline height before expansion (default 3.5 mm) |
 | `--legend-expand MM` | Outward offset of the final outline per edge (default 0.0 mm) |
+| `--legend-surface-thickness MM` | Experimental LED-only white top of legend: 0 (disabled), 0.1 (one layer) or 0.2 (two layers) |
+| `--legend-surface-filament N` | White surface slot 4 (default), or slot 3 only with `--no-mask` |
 | `--max-width MM` | Automatically shrink both dimensions to fit a maximum width |
 | `--x MM`, `--y MM` | Installed-view placement; default (0, 3), north positive |
 | `--rotate DEGREES` | Counterclockwise rotation in installed view |
@@ -210,6 +212,68 @@ nearby characters, increase exposed transparent area, or cause the legend to
 exceed its printable or optical region. Reduce the offset or adjust the legend
 placement if the geometry checks reject a key.
 
+### Experimental white legend surface (LED on/off visibility)
+
+Clear legends can be difficult to read with the keyboard LEDs off, especially
+with a dark keycap body. A thin layer of white or translucent-white PETG at the
+visible legend surface may increase reflected-light contrast and diffuse the
+LED light. Opaque white pigments can also attenuate the LED considerably, so
+this is an **experimental option**, not a confirmed optical improvement.
+
+The reference 0.1 mm layer height supports one or two white face-down print
+layers (Z = 0–0.1 or 0–0.2 mm). The generator splits only the existing legend
+inlay into two separate, non-overlapping material volumes. The remaining
+legend stays clear, and the body, legend outline, mask openings, Y-guide,
+light-spreading layer, stems and layer-30 transition are unchanged.
+
+```bash
+# One 0.1 mm white layer, retaining the optical mask in slot 3.
+python keycap.py --mode led --legend A --height 4 \
+  --legend-surface-thickness 0.1 -o A-white.3mf
+
+# Dark body: omit the mask and reuse slot 3 for the white surface.
+python keycap.py --mode led --legend A --height 4 --no-mask \
+  --legend-surface-thickness 0.1 --legend-surface-filament 3 -o A-white-3slot.3mf
+```
+
+Slot 4 is initialized as white using the clear PETG profile, with the original
+three material slots preserved. Slot 3 is available instead only when the
+mask is omitted. These options require the bundled/reference three-slot PETG,
+face-down LED template with a 0.1 mm first and regular layer height; they do
+not change standard keycap generation. Thickness 0 disables the experiment
+and leaves the original project settings unchanged. The selected thickness
+must remain aligned to the print-layer heights, so do not alter the layer
+height or first-layer height without reevaluating the result.
+
+Use the [three-key comparison layout](layouts/legend-surface-test.json) to
+generate otherwise identical control, 0.1 mm and 0.2 mm specimens:
+
+```bash
+python generate_layout.py layouts/legend-surface-test.json --output-dir out/white-legend-test
+```
+
+For an existing mixed keyboard layout, use a command-line override without
+editing its JSON:
+
+```bash
+python generate_layout.py layouts/ergodox-ez-qwerty.json --only L-r3-c2 \
+  --legend-surface-thickness 0.1 --output-dir out/white-A
+```
+
+See [JSON surface-layer controls](layouts/README.md#experimental-white-legend-surface)
+for per-key and default settings.
+
+**Bambu Studio verification:** map slot 1 to opaque body PETG, slot 2 to clear
+PETG, slot 3 to the opaque mask if present, and the selected surface slot to
+white or translucent-white PETG. Recalculate flushing volumes for the actual
+colors; the new transitions are initialized conservatively. In the slicer
+preview verify the white region is only in the legend, only in the intended
+first one or two nominal layers, and that the underlying clear legend and
+all optical parts are assigned as expected. Check LED-on brightness and
+uniformity as well as daylight readability, surface finish, and stem fit.
+Geometry and archive tests are not substitutes for Bambu Studio slicing or
+physical print testing.
+
 ### Independent shift legends
 
 All four shift controls are optional and require `--shift-legend`. Without
@@ -245,7 +309,7 @@ python keycap.py --mode led --svg symbol.svg --height 4 --y 2.5 -o symbol.3mf
 1. Open the generated project rather than importing it as a single merged STL.
 2. Assign compatible opaque PETG to filament 1.
 3. Assign filament 2 to **opaque** PETG for standard keys or **transparent** PETG for LED keys.
-4. For masked LED keys, use sufficiently opaque black PETG in slot 3. The standard project carries the inherited three-slot printer configuration but only slots 1 and 2 are used.
+4. For masked LED keys, use sufficiently opaque black PETG in slot 3. For the optional experimental legend surface, assign compatible white/translucent-white PETG to slot 4 (or slot 3 with the mask omitted) and recalculate flushing volumes. The standard project carries the inherited three-slot printer configuration but only slots 1 and 2 are used.
 5. Confirm the nozzle, layer heights and print orientation. Slice the object.
 6. Inspect the first layers, the mask at layers 5–6, the legend openings, and the clear-to-opaque transition at layer 30. Confirm the corners remain opaque.
 7. Test-print one key before printing a full set. Verify legibility, illumination, and fit.
@@ -263,7 +327,7 @@ python -m unittest discover -s tests -v
 
 [Generator CI](../.github/workflows/generator-ci.yml) runs on pushes to `main`, pull requests, and manual dispatch. Its pinned dependency matrix covers Linux (Python 3.11, 3.12 and 3.13) and macOS (Python 3.12); check the workflow results for platform-specific verification. It also dry-runs the bundled layouts.
 
-Tests cover all 13 size/orientation configurations in both XDA and XDA Ultra Low profiles, both standard and LED modes, unmasked output, all 26 standalone blank STLs, explicit STL inputs, the original 1.5U STL, text/SVG legends, stroke expansion, independent shift legends, closed mesh volumes, material partition, optical-mask alignment, invalid inputs, and JSON layout planning and generation. Example output files are in `examples/`. Regression tests do not replace physical print validation.
+Tests cover all 13 size/orientation configurations in both XDA and XDA Ultra Low profiles, both standard and LED modes, unmasked output, all 26 standalone blank STLs, explicit STL inputs, the original 1.5U STL, text/SVG legends, stroke expansion, independent shift legends, closed mesh volumes, material partition, optical-mask alignment, experimental surface-layer partition and filament-profile vectors, invalid inputs, and JSON layout planning and generation. Example output files are in `examples/`. Regression tests do not replace physical print validation.
 
 ## Layout
 

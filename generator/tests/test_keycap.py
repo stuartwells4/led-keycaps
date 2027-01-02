@@ -1,6 +1,7 @@
 """Regression tests for the delivered templates and material partition."""
 from contextlib import redirect_stdout
 import io
+import json
 import sys
 from pathlib import Path
 import tempfile
@@ -108,6 +109,85 @@ class GeneratorTests(unittest.TestCase):
             parts, _ = self.run_generator(tmp, "ultra-no-mask",
                 ["--profile", "xda-ultra-low", "--mode", "led", "--size", "2U-wide", "--legend", "0", "--no-mask"])
             self.assertFalse(any(n.startswith("Black optical mask") for n in parts))
+
+    def test_legend_surface_material_partition(self):
+        cases = (
+            ("masked-text", ["--legend", "A", "--height", "4"], 0.1, 4),
+            ("unmasked-pair", ["--profile", "xda-ultra-low", "--size", "1U",
+                               "--legend", "7", "--shift-legend", "&", "--no-mask"], 0.2, 3),
+            ("wide-svg", ["--size", "2U-wide", "--svg", str(k.HOME / "svg" / "circle.svg"),
+                          "--height", "4", "--y", "0", "--legend-expand", "0.1"], 0.1, 4),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            for label, argv, thickness, slot in cases:
+                with self.subTest(label=label):
+                    base, base_settings = self.run_generator(tmp, label + "-base", ["--mode", "led", *argv])
+                    parts, settings = self.run_generator(tmp, label, ["--mode", "led", *argv,
+                        "--legend-surface-thickness", str(thickness), "--legend-surface-filament", str(slot)])
+                    self.assertEqual(len(parts), len(base) + 1)
+                    original = base["Legend - flush inlay"][0]
+                    clear, clear_slot, clear_type = parts["Legend - flush inlay"]
+                    surface, surface_slot, surface_type = parts["Legend - surface layer"]
+                    self.assertEqual((clear_slot, clear_type), ("2", "normal_part"))
+                    self.assertEqual((surface_slot, surface_type), (str(slot), "normal_part"))
+                    self.assertAlmostEqual(surface.bounds[0, 2], original.bounds[0, 2], places=5)
+                    self.assertLess(abs(surface.bounds[0, 2]), 0.002)
+                    self.assertAlmostEqual(surface.bounds[1, 2], thickness, places=5)
+                    self.assertAlmostEqual(clear.bounds[0, 2], thickness, places=5)
+                    self.assertAlmostEqual(clear.bounds[1, 2], original.bounds[1, 2], places=5)
+                    self.assertAlmostEqual(clear.volume + surface.volume, original.volume, delta=0.0001)
+                    self.assertLess(k.projection(surface).symmetric_difference(k.projection(original)).area, 1e-5)
+                    self.assertLess(k.projection(clear).symmetric_difference(k.projection(original)).area, 1e-5)
+                    overlap = k.to_manifold(clear, "clear") ^ k.to_manifold(surface, "surface")
+                    self.assertLess(abs(overlap.volume()), 1e-8)
+                    # The body, mask openings and every original optical part
+                    # must be identical to the corresponding unmodified key.
+                    for name, (expected, old_slot, subtype) in base.items():
+                        if name == "Legend - flush inlay":
+                            continue
+                        actual, actual_slot, actual_type = parts[name]
+                        self.assertEqual((actual_slot, actual_type), (old_slot, subtype))
+                        self.assertTrue(np.array_equal(actual.vertices, expected.vertices), name)
+                        self.assertTrue(np.array_equal(actual.faces, expected.faces), name)
+                    old = json.loads(base_settings)
+                    new = json.loads(settings)
+                    self.assertEqual(new["filament_type"], ["PETG"] * max(3, slot))
+                    self.assertEqual(new["filament_colour"][slot - 1], "#FFFFFF")
+                    self.assertEqual(new["filament_multi_colour"][slot - 1], "#FFFFFF")
+                    self.assertEqual(new["filament_settings_id"][slot - 1], old["filament_settings_id"][1])
+                    self.assertEqual(new["filament_self_index"][-2:], [str(slot)] * 2)
+                    self.assertEqual(len(new["flush_volumes_matrix"]), max(3, slot) ** 2)
+                    self.assertEqual(len(new["flush_volumes_vector"]), 2 * max(3, slot))
+                    self.assertEqual(len(new["nozzle_temperature"]), 2 * max(3, slot))
+                    self.assertEqual(new["printer_extruder_variant"], old["printer_extruder_variant"])
+                    self.assertEqual(new["layer_height"], old["layer_height"])
+                    self.assertEqual(new["initial_layer_print_height"], old["initial_layer_print_height"])
+                    for declaration in new["filament_dev_value_count"]:
+                        name, values = declaration.split(":")
+                        counts = [int(x) for x in values.split(",")]
+                        self.assertEqual(len(counts), max(3, slot))
+                        self.assertEqual(sum(counts), len(new[name]))
+                    if slot == 4:
+                        for i in range(3):
+                            for j in range(3):
+                                self.assertEqual(new["flush_volumes_matrix"][4*i+j],
+                                                 old["flush_volumes_matrix"][3*i+j])
+
+    def test_legend_surface_invalid_modes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for args, message in (
+                (["--mode", "standard"], "LED-only"),
+                (["--mode", "led", "--legend-surface-filament", "3"], "requires --no-mask"),
+            ):
+                with self.subTest(args=args), self.assertRaisesRegex(ValueError, message):
+                    k.generate(k.parser().parse_args([*args, "--legend", "A", "--legend-surface-thickness",
+                                                     "0.1", "-o", str(Path(tmp) / "invalid.3mf")]))
+            with redirect_stdout(io.StringIO()):
+                parts, settings = self.run_generator(tmp, "disabled",
+                    ["--mode", "led", "--legend", "A", "--legend-surface-thickness", "0"])
+            src = k.Project(k.default_led_template("xda", "1U"))
+            self.assertNotIn("Legend - surface layer", parts)
+            self.assertEqual(settings, src.entries[k.SETTINGS])
 
     def test_extended_template_dimensions_and_preserved_sockets(self):
         for profile in PROFILES:

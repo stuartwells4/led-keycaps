@@ -20,7 +20,8 @@ import tempfile
 import os
 from typing import Any
 
-from profiles import DEFAULT_PROFILE, PROFILES, SIZES, default_led_template, default_standard_stl
+from profiles import (DEFAULT_PROFILE, PROFILES, SIZES, LEGEND_SURFACE_THICKNESSES,
+                      LEGEND_SURFACE_FILAMENTS, default_led_template, default_standard_stl)
 from version import __version__
 
 HOME = Path(__file__).resolve().parent
@@ -28,9 +29,10 @@ MODES = ("standard", "led")
 ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$")
 PATH_FIELDS = {"font", "stl", "template", "svg"}
 SHIFT_FIELDS = {"shift_x", "shift_y", "shift_height", "shift_rotate"}
-NUMERIC_FIELDS = {"height", "max_width", "gap", "x", "y", "rotate", "depth", "mask_margin", "legend_expand"} | SHIFT_FIELDS
+NUMERIC_FIELDS = {"height", "max_width", "gap", "x", "y", "rotate", "depth", "mask_margin", "legend_expand", "legend_surface_thickness"} | SHIFT_FIELDS
+INTEGER_FIELDS = {"legend_surface_filament"}
 BOOL_FIELDS = {"optical_mask", "flip_stl"}
-OPTION_FIELDS = {"mode", "size", "profile"} | (PATH_FIELDS - {"svg"}) | NUMERIC_FIELDS | BOOL_FIELDS
+OPTION_FIELDS = {"mode", "size", "profile"} | (PATH_FIELDS - {"svg"}) | NUMERIC_FIELDS | INTEGER_FIELDS | BOOL_FIELDS
 KEY_FIELDS = OPTION_FIELDS | {"id", "legend", "shift_legend", "svg", "enabled"}
 ROOT_FIELDS = {"$schema", "schema_version", "name", "description", "expected_keys", "defaults", "sections"}
 SECTION_FIELDS = {"id", "label", "rows"}
@@ -38,6 +40,7 @@ DEFAULTS: dict[str, Any] = {
     "mode": "standard", "size": "1U", "profile": DEFAULT_PROFILE, "optical_mask": True,
     "height": 3.5, "gap": 0.8, "x": 0.0, "y": 3.0, "rotate": 0.0,
     "mask_margin": 0.1, "legend_expand": 0.0, "flip_stl": False,
+    "legend_surface_thickness": 0.0, "legend_surface_filament": 4,
 }
 
 
@@ -91,6 +94,9 @@ def validate_options(options, context):
                 nonempty(val, f"{context}.{name}")
         elif name in BOOL_FIELDS:
             require(type(val) is bool, f"{context}.{name}: expected true or false.")
+        elif name in INTEGER_FIELDS:
+            require(type(val) is int and val in LEGEND_SURFACE_FILAMENTS,
+                    f"{context}.{name}: choose 3 or 4.")
         elif name in NUMERIC_FIELDS:
             # null clears inherited optional values.
             if val is None and name in {"depth", "max_width"} | SHIFT_FIELDS:
@@ -103,6 +109,8 @@ def validate_options(options, context):
                 require(val >= 0, f"{context}.{name}: must be nonnegative.")
             if name == "depth":
                 require(val <= 1.5, f"{context}.depth: must be <= 1.5 mm.")
+            if name == "legend_surface_thickness":
+                require(val in LEGEND_SURFACE_THICKNESSES, f"{context}.{name}: choose 0, 0.1 or 0.2 mm.")
 
 
 @dataclass(frozen=True)
@@ -204,17 +212,29 @@ def resolve_input(value, base):
     return (p if p.is_absolute() else base / p).resolve()
 
 
-def normalize_options(layout, key, mode_override=None, no_mask=False, profile_override=None):
+def normalize_options(layout, key, mode_override=None, no_mask=False, profile_override=None,
+                      surface_thickness_override=None, surface_filament_override=None):
     opts = dict(key.options)
     if mode_override is not None:
         opts["mode"] = mode_override
     if profile_override is not None:
         opts["profile"] = profile_override
+    if surface_thickness_override is not None:
+        opts["legend_surface_thickness"] = surface_thickness_override
+    if surface_filament_override is not None:
+        opts["legend_surface_filament"] = surface_filament_override
     mode = opts["mode"]
     # Inherited mask defaults apply only to LED caps. A standard cap never
     # receives LED components, even in a mixed LED/standard layout.
     if mode == "standard" or no_mask:
         opts["optical_mask"] = False
+    if mode == "standard":
+        # Like optical_mask, a global LED surface setting has no effect on
+        # standard keys in mixed layouts or a standard-mode override.
+        opts["legend_surface_thickness"] = 0.0
+    elif opts["legend_surface_thickness"] and opts["legend_surface_filament"] == 3:
+        require(not opts["optical_mask"],
+                f"{key.id}: surface filament 3 requires optical_mask=false or --no-mask.")
     if mode == "led":
         require(not opts.get("stl") and not opts["flip_stl"],
                 f"{key.id}: LED mode cannot use stl or flip_stl; use an optical template.")
@@ -245,10 +265,14 @@ def normalize_options(layout, key, mode_override=None, no_mask=False, profile_ov
 
 
 def plan(layout, output_dir, only=(), sections=(), mode_override=None, no_mask=False, force=False,
-         profile_override=None):
+         profile_override=None, surface_thickness_override=None, surface_filament_override=None):
     """Validate all selected keys, resolve assets and create a deterministic output plan."""
     require(mode_override is None or mode_override in MODES, "Invalid mode override.")
     require(profile_override is None or profile_override in PROFILES, "Invalid profile override.")
+    require(surface_thickness_override is None or surface_thickness_override in LEGEND_SURFACE_THICKNESSES,
+            "Invalid legend surface thickness override.")
+    require(surface_filament_override is None or surface_filament_override in LEGEND_SURFACE_FILAMENTS,
+            "Invalid legend surface filament override.")
     by_id = {key.id: key for key in layout.keys}
     for kid in only:
         require(kid in by_id, f"Unknown key id: {kid}.")
@@ -265,7 +289,8 @@ def plan(layout, output_dir, only=(), sections=(), mode_override=None, no_mask=F
     for key in layout.keys:
         if not key.enabled or (only and key.id not in only) or (sections and key.section not in sections):
             continue
-        opts = normalize_options(layout, key, mode_override, no_mask, profile_override)
+        opts = normalize_options(layout, key, mode_override, no_mask, profile_override,
+                                 surface_thickness_override, surface_filament_override)
         output = output_dir / (key.id + ".3mf")
         # Use --flag=value so symbols like '-' and '--' are treated as text.
         argv = [f"--mode={opts['mode']}", f"--size={opts['size']}", f"--profile={opts['profile']}",
@@ -283,7 +308,7 @@ def plan(layout, output_dir, only=(), sections=(), mode_override=None, no_mask=F
                 argv.append("--flip-stl")
         elif not opts["optical_mask"]:
             argv.append("--no-mask")
-        for field in sorted(NUMERIC_FIELDS):
+        for field in sorted(NUMERIC_FIELDS | INTEGER_FIELDS):
             if opts.get(field) is not None:
                 argv.append(f"--{field.replace('_', '-')}={opts[field]}")
         if force:
@@ -314,6 +339,8 @@ def show_plan(layout, jobs):
     for job in jobs:
         opts = job.options
         mask = ("mask" if opts["optical_mask"] else "no-mask") if opts["mode"] == "led" else "standard"
+        if opts["legend_surface_thickness"]:
+            mask += f"/surface={opts['legend_surface_thickness']}mm:F{opts['legend_surface_filament']}"
         print(f"{job.key.section:12} {job.key.id:15} {opts['profile']:14} {opts['size']:10} {mask:9} "
               f"{legend_display(opts)!r} -> {job.output.name}")
     total_led = sum(j.options["mode"] == "led" for j in jobs)
@@ -328,6 +355,8 @@ def manifest_row(job, status, error=None):
            "optical_mask": opts["optical_mask"], "legend": opts.get("legend"),
            "shift_legend": opts.get("shift_legend"),
            "legend_expand": opts["legend_expand"],
+           "legend_surface_thickness": opts["legend_surface_thickness"],
+           "legend_surface_filament": (opts["legend_surface_filament"] if opts["legend_surface_thickness"] else None),
            "svg": str(opts["svg"]) if opts.get("svg") else None,
            "output": job.output.name, "status": status}
     for field in sorted(SHIFT_FIELDS):
@@ -395,6 +424,10 @@ def parser():
     p.add_argument("--mode", choices=MODES, help="Override the mode of every selected key.")
     p.add_argument("--profile", choices=PROFILES, help="Override the profile of every selected key.")
     p.add_argument("--no-mask", action="store_true", help="Omit the mask from every selected LED key.")
+    p.add_argument("--legend-surface-thickness", type=float, choices=LEGEND_SURFACE_THICKNESSES,
+                   help="Override the experimental LED legend surface thickness of selected keys (mm).")
+    p.add_argument("--legend-surface-filament", type=int, choices=LEGEND_SURFACE_FILAMENTS,
+                   help="Override the LED surface slot (3 requires no mask, default 4).")
     p.add_argument("--dry-run", action="store_true", help="Validate and list outputs without importing the geometry engine.")
     p.add_argument("--force", action="store_true", help="Replace only explicitly selected existing outputs/report.")
     p.add_argument("--keep-going", action="store_true", help="Attempt remaining keys after a geometry failure.")
@@ -408,7 +441,8 @@ def main(argv=None):
         layout = load_layout(args.layout)
         out = args.output_dir or Path("generated") / layout.name
         jobs = plan(layout, out, [k for group in args.only for k in group], args.section,
-                    args.mode, args.no_mask, args.force, args.profile)
+                    args.mode, args.no_mask, args.force, args.profile,
+                    args.legend_surface_thickness, args.legend_surface_filament)
         report = args.manifest.expanduser().absolute() if args.manifest else None
         if report is not None:
             require(report.suffix.lower() == ".json", "Manifest must have a .json extension.")
