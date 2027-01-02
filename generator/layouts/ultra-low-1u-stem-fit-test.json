@@ -1,0 +1,30 @@
+{
+  "$schema": "layout.schema.json",
+  "schema_version": 1,
+  "name": "ultra-low-1u-stem-fit-test",
+  "description": "Compare the original 1.296 mm MX cross-slot with the experimental 1.26 mm cross-slot using identical XDA Ultra Low 1U LED keycaps.",
+  "expected_keys": 2,
+  "defaults": {
+    "profile": "xda-ultra-low",
+    "mode": "led",
+    "size": "1U",
+    "optical_mask": true,
+    "height": 4.0,
+    "max_width": 10.5,
+    "x": 0.0,
+    "y": 3.0,
+    "mask_margin": 0.1
+  },
+  "sections": [
+    {
+      "id": "fit-test",
+      "label": "Original and tighter socket comparison",
+      "rows": [
+        [
+          {"id": "original-1p296mm", "legend": "7"},
+          {"id": "experimental-1p26mm", "legend": "7", "template": "../templates/xda-ultra-low/led/1U-stem-1.26mm.3mf"}
+        ]
+      ]
+    }
+  ]
+}
