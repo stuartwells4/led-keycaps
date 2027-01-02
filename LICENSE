@@ -44,24 +44,7 @@ patent license or other patent rights are granted by this policy.
 All other rights, including commercial rights and trademark rights, are
 reserved. No third-party intellectual property rights are granted here.
 
-4. Previously released material and third-party assets
-
-This policy is prospective. It does not revoke, restrict, or supersede
-rights previously granted under the MIT License or any other applicable
-license. Material previously released under the MIT License remains
-available under that license, including the versions at commits
-6bd0a5d944d15a37d7e856dfe4bf50e7e6c4acc2 (main) and
-17c7875093dd1a50b3aca6c949eed33e3e6f36d9 (white legend experiment).
-The original MIT license is preserved in LICENSE-MIT.
-
-If a file contains both previously MIT-licensed material and new material,
-the MIT license continues to apply to the previously released portions;
-this policy applies to newly released original portions unless expressly
-licensed otherwise. Third-party components and assets remain governed by
-their own licenses. Nothing here limits rights independently granted by
-those licenses or rights under GitHub's applicable terms of service.
-
-5. Disclaimer
+4. Disclaimer
 
 THE COVERED MATERIAL IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
 EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF

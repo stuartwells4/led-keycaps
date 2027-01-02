@@ -111,4 +111,4 @@ New project material is offered under a [dual licensing policy](LICENSE):
 - **Personal and noncommercial use:** Free for individual hobbyists, education, and noncommercial projects, including printing and sharing keycaps for noncommercial use.
 - **Commercial use:** Requires a separate written commercial license from Stuart Wells. [Contact the author](https://github.com/stuartwells4) to discuss terms.
 
-The change is prospective. Previously released MIT-licensed material retains its original [MIT License](LICENSE-MIT), including the existing main-branch and white-legend experiment versions. Included third-party assets retain their respective licenses. The new noncommercial terms are source-available, not open source.
+
