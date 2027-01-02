@@ -79,6 +79,10 @@ The keycap designs were developed and tested using the following mechanical keyb
 
 My ErgoDox EZ and Moonlander use north-facing LEDs and standard Cherry MX-style switch stems. The Keychron K0 Max is the reference platform for testing the Ultra Low numpad layout.
 
+![Keychron K0 Max with custom XDA Ultra Low shine-through keycaps cycling through RGB illumination](docs/images/keychron-k0-max.gif)
+
+*My Keychron K0 Max fitted with 3D-printed XDA Ultra Low keycaps featuring transparent legends, a Y-shaped light guide, a light-spreading layer, and an internal optical mask.*
+
 ## Printing
 
 The reference configuration uses a Bambu Lab P2S, a 0.2 mm nozzle, and a 0.1 mm layer height, with the keycaps printed face down. The generator uses a PETG project profile; assign compatible opaque and transparent filaments as appropriate for the selected variant.
